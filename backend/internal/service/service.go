@@ -470,7 +470,28 @@ func (s *Service) GetAsset(ctx context.Context, id uuid.UUID) (*model.Asset, err
 	}
 	asset.DataStatus = s.assetDataStatus(ctx, asset)
 	s.decorateLatestPrices(ctx, []*model.Asset{asset})
+	s.decorateInUse(ctx, []*model.Asset{asset})
 	return asset, nil
+}
+
+// decorateInUse sets InUse on each asset from one batched CountByAssets
+// query. Best-effort nil-safe, like decorateLatestPrices: a failed count
+// leaves the assets marked unused.
+func (s *Service) decorateInUse(ctx context.Context, assets []*model.Asset) {
+	if s.repos.Transaction == nil || len(assets) == 0 {
+		return
+	}
+	ids := make([]uuid.UUID, 0, len(assets))
+	for _, a := range assets {
+		ids = append(ids, a.ID)
+	}
+	counts, err := s.repos.Transaction.CountByAssets(ctx, ids)
+	if err != nil {
+		return
+	}
+	for _, a := range assets {
+		a.InUse = counts[a.ID] > 0
+	}
 }
 
 // decorateLatestPrices sets LastClose/LastCloseDate on each asset from one
@@ -1513,6 +1534,7 @@ func (s *Service) ListAssets(ctx context.Context) ([]*model.Asset, error) {
 		return nil, err
 	}
 	s.decorateLatestPrices(ctx, assets)
+	s.decorateInUse(ctx, assets)
 	return assets, nil
 }
 

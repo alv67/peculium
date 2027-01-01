@@ -1117,6 +1117,9 @@ export const en = {
     /** Short list-page delete-dialog question (the detail shell carries the
      *  fuller `asset.deleteConfirm`). */
     deleteQuestion: 'Delete {ticker}?',
+    /** Data tab danger zone: shown beside the disabled delete button when
+     *  the asset is used in transactions (the backend refuses with 409). */
+    deleteInUseHint: 'Used in transactions: it cannot be deleted',
     loadFailed: 'Failed to load assets',
     created: 'Asset created',
     /** Overview price-history card heading. */

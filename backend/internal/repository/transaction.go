@@ -19,6 +19,7 @@ type TransactionRepository interface {
 	MinDateByAsset(ctx context.Context, assetIDs []uuid.UUID) (map[uuid.UUID]time.Time, error)
 	MinDateByCurrency(ctx context.Context) (map[string]time.Time, error)
 	CountByAsset(ctx context.Context, assetID uuid.UUID) (int64, error)
+	CountByAssets(ctx context.Context, assetIDs []uuid.UUID) (map[uuid.UUID]int64, error)
 	FindByID(ctx context.Context, id uuid.UUID) (*model.Transaction, error)
 	Update(ctx context.Context, tx *model.Transaction) error
 	Delete(ctx context.Context, id uuid.UUID) error
@@ -103,6 +104,33 @@ func (r *transactionRepo) CountByAsset(ctx context.Context, assetID uuid.UUID) (
 		assetID,
 	).Scan(&count)
 	return count, err
+}
+
+// CountByAssets returns the number of transactions per asset in one query.
+// Assets with no transactions are absent from the map.
+func (r *transactionRepo) CountByAssets(ctx context.Context, assetIDs []uuid.UUID) (map[uuid.UUID]int64, error) {
+	if len(assetIDs) == 0 {
+		return map[uuid.UUID]int64{}, nil
+	}
+	rows, err := r.db.Query(ctx,
+		`SELECT asset_id, COUNT(*) FROM transactions WHERE asset_id = ANY($1::uuid[]) GROUP BY asset_id`,
+		assetIDs,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	result := map[uuid.UUID]int64{}
+	for rows.Next() {
+		var id uuid.UUID
+		var count int64
+		if err := rows.Scan(&id, &count); err != nil {
+			return nil, err
+		}
+		result[id] = count
+	}
+	return result, rows.Err()
 }
 
 func (r *transactionRepo) FindByID(ctx context.Context, id uuid.UUID) (*model.Transaction, error) {

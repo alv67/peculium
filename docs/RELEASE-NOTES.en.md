@@ -10,6 +10,7 @@
 - The asset's country is chosen from the list of countries in the Data tab (or left empty): for stocks it is the only geographic data, and the Exposure tab shows the country and its region
 - On a stock's Exposure tab the geographic distribution is read-only and follows the country set in the Data tab — the Yahoo refresh fills it when it's still empty — while the sector distribution stays editable
 - New stocks already come with sector and industry filled in from Yahoo, both when you add them and when you refresh them from Yahoo
+- Assets already used in a portfolio no longer offer a delete action: the trash button is gone from the Assets list, and the delete button in the asset's Data tab is disabled with a short note explaining why
 
 ### Fixes
 - A background update interrupted by a restart no longer stays “in progress” forever: it is marked as failed and the next update can start

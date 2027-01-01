@@ -115,14 +115,16 @@
                 {/if}
               </Td>
               <Td align="right">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('asset.deleteNamed', { ticker: a.ticker })}
-                  onclick={() => requestDeleteAsset(a.id, a.ticker)}
-                >
-                  <Trash2 class="h-4 w-4" />
-                </Button>
+                {#if !a.in_use}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('asset.deleteNamed', { ticker: a.ticker })}
+                    onclick={() => requestDeleteAsset(a.id, a.ticker)}
+                  >
+                    <Trash2 class="h-4 w-4" />
+                  </Button>
+                {/if}
               </Td>
             </Tr>
           {/each}

@@ -10,6 +10,7 @@
 - Il paese dell'asset si sceglie dal tab Dati da una lista di paesi (o si lascia vuoto): per le azioni è l'unico dato geografico, e il tab Esposizione mostra quel paese e la sua regione
 - Nel tab Esposizione di un'azione la distribuzione geografica è di sola lettura e segue il paese impostato nel tab Dati — l'aggiornamento da Yahoo lo compila se è ancora vuoto — mentre la distribuzione settoriale resta modificabile
 - Le nuove azioni arrivano già con settore e industria compilati da Yahoo, sia quando le aggiungi sia quando ne aggiorni i dati da Yahoo
+- Gli asset già usati in un portafoglio non offrono più l'eliminazione: il cestino scompare dalla lista degli asset e il pulsante di eliminazione nel tab Dati dell'asset è disabilitato, con una breve nota che spiega il motivo
 
 ### Correzioni
 - Un aggiornamento in background interrotto da un riavvio non resta più «in corso» per sempre: viene segnato come fallito e l'aggiornamento successivo può partire
