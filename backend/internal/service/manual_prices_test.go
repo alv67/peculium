@@ -55,6 +55,33 @@ func (f *manualTestPriceRepo) FindManualByAssets(ctx context.Context, assetIDs [
 	return out, nil
 }
 
+func (f *manualTestPriceRepo) FindTradePrices(ctx context.Context, assetIDs []uuid.UUID) ([]*model.Price, error) {
+	var out []*model.Price
+	for _, p := range f.rows {
+		if p.Source != "transaction" {
+			continue
+		}
+		shadowed := false
+		for _, s := range f.rows {
+			if s.Source == "manual" && s.AssetID == p.AssetID && s.Date.Equal(p.Date) {
+				shadowed = true
+				break
+			}
+		}
+		if shadowed {
+			continue
+		}
+		for _, id := range assetIDs {
+			if p.AssetID == id {
+				out = append(out, p)
+				break
+			}
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Date.Before(out[j].Date) })
+	return out, nil
+}
+
 func (f *manualTestPriceRepo) DeleteManual(ctx context.Context, assetID uuid.UUID, date time.Time) (int64, error) {
 	var kept []*model.Price
 	deleted := int64(0)
@@ -210,6 +237,53 @@ func TestManualPrices_NewestFirstManualOnly(t *testing.T) {
 	empty, err := svc2.ManualPrices(ctx, missing.ID)
 	if err != nil || len(empty) != 0 {
 		t.Fatalf("empty asset: rows = %+v err = %v, want empty and nil", empty, err)
+	}
+}
+
+func TestManualPrices_MergesTradePoints(t *testing.T) {
+	asset := &model.Asset{ID: uuid.New(), Ticker: "BND", PriceSource: "none"}
+	svc, prices := newManualPriceTestService(t, asset)
+	ctx := context.Background()
+
+	for _, tc := range []struct {
+		date, close string
+	}{
+		{"2026-01-15", "1.5"},
+		{"2026-01-16", "2"},
+	} {
+		if _, err := svc.PutManualPrice(ctx, asset.ID, &model.ManualPriceInput{
+			Date: tc.date, Close: decimal.RequireFromString(tc.close),
+		}); err != nil {
+			t.Fatalf("put %s: %v", tc.date, err)
+		}
+	}
+	trade := func(day time.Time, close string) {
+		prices.rows = append(prices.rows, &model.Price{
+			AssetID: asset.ID, Date: day, Close: decimal.RequireFromString(close), Source: "transaction",
+		})
+	}
+	utc := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+	trade(utc(2026, 1, 14), "1.2") // oldest trade point
+	trade(utc(2026, 1, 16), "9")   // same date as a manual bar: must be shadowed
+
+	got, err := svc.ManualPrices(ctx, asset.ID)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := []struct {
+		date, close, source string
+	}{
+		{"2026-01-16", "2", "manual"},
+		{"2026-01-15", "1.5", "manual"},
+		{"2026-01-14", "1.2", "transaction"},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("rows = %+v, want %d", got, len(want))
+	}
+	for i, w := range want {
+		if got[i].Date != w.date || got[i].Close.String() != w.close || got[i].Source != w.source {
+			t.Fatalf("row %d = %+v, want {date:%s close:%s source:%s}", i, got[i], w.date, w.close, w.source)
+		}
 	}
 }
 

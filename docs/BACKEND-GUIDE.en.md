@@ -800,18 +800,20 @@ every price-refresh tick. An admin can also wipe everything on demand with
   status and progress; `partial` when not backfilled but some prices are
   stored; `missing` when there is no history and no job. Non-Yahoo assets carry
   no `data_status`. `GET /assets` and `GET /assets/{id}` also carry
-  `last_close` and `last_close_date`, the latest stored price and its date —
-  the reference date of the asset's values (different per exchange, since
-  markets close at different times).
+  `last_close` and `last_close_date`: the most recent price point — a stored
+  bar, or a transaction-derived one where none covers the day (see below) —
+  and its date, the reference date of the asset's values (different per
+  exchange, since markets close at different times).
 
 ### Manual prices (assets outside Yahoo)
 
 Assets Yahoo does not cover (bonds, OTC certificates, pension funds, time
 deposits) record their dated close prices directly, through three endpoints:
 
-- `GET /assets/{id}/prices/manual`: the stored manual bars, newest date
-  first, shaped `{"date": "YYYY-MM-DD", "close": "103.2", "volume": 0}`;
-  only rows with `source = 'manual'` are ever listed.
+- `GET /assets/{id}/prices/manual`: the stored manual bars merged with the
+  read-only transaction-derived points (see below), newest date first,
+  shaped `{"date": "YYYY-MM-DD", "close": "103.2", "volume": 0,
+  "source": "manual"}`; Yahoo bars are never listed.
 - `PUT /assets/{id}/prices/manual` with a `{date, close, volume?}` body: an
   upsert on (asset, date) — the same date overwrites the row, which is the
   edit path — and returns the stored row.
@@ -827,6 +829,20 @@ volume is not negative; a malformed body or date yields 400. The bar stores
 the close in open/high/low too, so it stays self-consistent. Manual bars are
 plain rows of the `prices` table, so the series, the P&L and the charts read
 them with no special handling.
+
+Every asset also gets automatic **price points** derived from its buy and
+sell transactions: a trade with a positive price yields a read-only bar on
+its UTC day — the last one entered wins when several share a day — whose
+close is the trade price verbatim (bonds keep their per-100 quote, which the
+quote divisor splits downstream). Nothing is written to `prices` for them: a
+derived point appears only on days without a stored bar, so a stored price
+(Yahoo or manual) always wins on the same date. The asset quote, the price
+series, the holdings valuation (`has_price`) and the materialized series all
+read these fallback points; the Yahoo side does not: `RefreshStale` and the
+`data_status` checks look at stored bars only, so a trade never makes a
+Yahoo asset look up to date. The derived bars are listed by the manual-prices
+GET with `source: "transaction"` and are read-only there: PUT, DELETE and the
+backup export keep working on stored manual rows only.
 
 ### Fixed-income asset metadata
 

@@ -2900,7 +2900,7 @@ func TestFilterYahooAssets(t *testing.T) {
 }
 
 // dataStatusPriceRepo stubs repository.PriceRepository with a canned
-// MinMaxDate latest bound and a canned FindLatestForAssets price, for the
+// MinMaxDate latest bound and a canned FindLatestWithTrades price, for the
 // derived data-status and last-close states.
 type dataStatusPriceRepo struct {
 	repository.PriceRepository
@@ -2912,7 +2912,7 @@ func (r *dataStatusPriceRepo) MinMaxDate(ctx context.Context, assetID uuid.UUID)
 	return r.latest, r.latest, nil
 }
 
-func (r *dataStatusPriceRepo) FindLatestForAssets(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]*model.Price, error) {
+func (r *dataStatusPriceRepo) FindLatestWithTrades(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]*model.Price, error) {
 	if r.price == nil {
 		return nil, nil
 	}

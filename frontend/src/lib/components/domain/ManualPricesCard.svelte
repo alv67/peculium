@@ -5,6 +5,7 @@
   import { assetApi, type ManualPrice } from '#lib/services/api.js'
   import { formatCurrency, formatDate } from '#lib/format.js'
   import { Pencil, Trash2 } from 'lucide-svelte'
+  import Badge from '#lib/components/ui/Badge.svelte'
   import Button from '#lib/components/ui/Button.svelte'
   import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte'
   import DateInput from '#lib/components/ui/DateInput.svelte'
@@ -27,11 +28,15 @@
    * pair: the compact insert form and the history table (newest date first)
    * run `GET/PUT/DELETE /assets/{id}/prices/manual`. The PUT upserts by date,
    * so "edit" just prefills the form with the row's values and saves the same
-   * date. Client-side validation mirrors the backend guards (no future dates,
-   * close > 0); any backend 400 message surfaces through the error toast.
-   * After every successful write the table reloads and `refresh` (the shell's
-   * `refetchAssetData`) updates the quote strip and the Overview price chart,
-   * which read the same history.
+   * date. The list also includes read-only rows derived automatically from
+   * buy/sell transactions (`source === 'transaction'`): no edit/delete
+   * actions, a neutral badge by the date, and a `—` volume (their 0 is not a
+   * real volume). A manual price saved on a transaction date replaces the
+   * automatic row. Client-side validation mirrors the backend guards (no
+   * future dates, close > 0); any backend 400 message surfaces through the
+   * error toast. After every successful write the table reloads and
+   * `refresh` (the shell's `refetchAssetData`) updates the quote strip and
+   * the Overview price chart, which read the same history.
    */
   let {
     assetId,
@@ -198,27 +203,37 @@
         </THead>
         <TBody>
           {#each prices as p (p.date)}
+            {@const fromTransaction = p.source === 'transaction'}
             <Tr>
-              <Td>{formatDate(p.date)}</Td>
+              <Td>
+                {formatDate(p.date)}
+                {#if fromTransaction}
+                  <Badge variant="neutral" class="ml-2 align-middle">
+                    {t('asset.manualSourceTransaction')}
+                  </Badge>
+                {/if}
+              </Td>
               <Td align="right">{formatCurrency(p.close, currency)}</Td>
-              <Td align="right">{p.volume ?? '—'}</Td>
+              <Td align="right">{fromTransaction ? '—' : (p.volume ?? '—')}</Td>
               <Td align="right">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('asset.manualEditNamed', { date: p.date })}
-                  onclick={() => startEdit(p)}
-                >
-                  <Pencil class="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('asset.manualDeleteNamed', { date: p.date })}
-                  onclick={() => requestDelete(p)}
-                >
-                  <Trash2 class="h-4 w-4" aria-hidden="true" />
-                </Button>
+                {#if !fromTransaction}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('asset.manualEditNamed', { date: p.date })}
+                    onclick={() => startEdit(p)}
+                  >
+                    <Pencil class="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('asset.manualDeleteNamed', { date: p.date })}
+                    onclick={() => requestDelete(p)}
+                  >
+                    <Trash2 class="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                {/if}
               </Td>
             </Tr>
           {/each}

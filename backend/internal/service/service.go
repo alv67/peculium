@@ -495,7 +495,9 @@ func (s *Service) decorateInUse(ctx context.Context, assets []*model.Asset) {
 }
 
 // decorateLatestPrices sets LastClose/LastCloseDate on each asset from one
-// batched FindLatestForAssets query. Best-effort nil-safe, like assetDataStatus.
+// batched FindLatestWithTrades query, so a transaction-derived point counts
+// as a last close when no stored bar is newer. Best-effort nil-safe, like
+// assetDataStatus.
 func (s *Service) decorateLatestPrices(ctx context.Context, assets []*model.Asset) {
 	if s.repos.Price == nil || len(assets) == 0 {
 		return
@@ -504,7 +506,7 @@ func (s *Service) decorateLatestPrices(ctx context.Context, assets []*model.Asse
 	for _, a := range assets {
 		ids = append(ids, a.ID)
 	}
-	latest, err := s.repos.Price.FindLatestForAssets(ctx, ids)
+	latest, err := s.repos.Price.FindLatestWithTrades(ctx, ids)
 	if err != nil {
 		return
 	}

@@ -816,8 +816,10 @@ risponde `{"deleted": N}` (il numero di eventi rimossi).
   progresso del job; `partial` quando non è backfillato ma ha alcuni prezzi
   salvati; `missing` quando non ha storico né job. Gli asset non-Yahoo non
   portano `data_status`. `GET /assets` e `GET /assets/{id}` portano anche
-  `last_close` e `last_close_date`, l'ultimo prezzo salvato e la sua data — il
-  riferimento dei valori dell'asset (diverso per borsa, perché i mercati
+  `last_close` e `last_close_date`: il punto prezzo più recente — una barra
+  salvata o, dove nessuna barra copre il giorno, un punto derivato dalle
+  operazioni (vedi sotto) — e la sua data, il riferimento dei valori
+  dell'asset (diverso per borsa, perché i mercati
   chiudono in orari diversi).
 
 ### Prezzi manuali (asset fuori da Yahoo)
@@ -826,9 +828,10 @@ Gli asset che Yahoo non copre (obbligazioni, certificati OTC, fondi
 pensione, depositi vincolati) registrano i prezzi di chiusura datati
 direttamente, tramite tre endpoint:
 
-- `GET /assets/{id}/prices/manual`: le barre manuali salvate, dalla data più
-  recente, con forma `{"date": "YYYY-MM-DD", "close": "103.2", "volume": 0}`;
-  vengono elencate solo le righe con `source = 'manual'`.
+- `GET /assets/{id}/prices/manual`: le barre manuali salvate, unite ai punti
+  di prezzo derivati dalle operazioni e sola-lettura (vedi sotto), dalla
+  data più recente, con forma `{"date": "YYYY-MM-DD", "close": "103.2",
+  "volume": 0, "source": "manual"}`; le barre Yahoo non compaiono mai.
 - `PUT /assets/{id}/prices/manual` con corpo `{date, close, volume?}`: un
   upsert su (asset, data) — la stessa data sovrascrive la riga, ed è il
   percorso di modifica — e restituisce la riga salvata.
@@ -844,6 +847,22 @@ UTC), il close è in `(0, 1e12]`, il volume non è negativo; corpo o data
 malformati danno 400. La barra memorizza il close anche in open/high/low,
 così resta coerente. Le barre manuali sono righe normali della tabella
 `prices`, quindi serie, P&L e grafici le leggono senza trattamenti speciali.
+
+Ogni asset riceve anche **punti prezzo** automatici derivati dalle proprie
+operazioni di acquisto e vendita: un'operazione con prezzo positivo genera
+una barra sola-lettura sul suo giorno UTC — vince l'ultima inserita quando
+più operazioni condividono lo stesso giorno — il cui close è il prezzo
+dell'operazione così com'è (per le obbligazioni la quotazione resta per 100
+nominali, diviso a valle dal quote divisor). Nulla viene scritto in `prices`
+per loro: un punto derivato compare solo nei giorni senza una barra
+salvata, quindi un prezzo salvato (Yahoo o manuale) vince sempre sulla stessa
+data. La quotazione dell'asset, l'elenco dei prezzi, la valutazione delle
+posizioni (`has_price`) e la serie materializzata leggono tutti questi punti
+di fallback; il lato Yahoo no: i controlli `RefreshStale` e `data_status`
+considerano solo le barre salvate, quindi un'operazione non fa mai risultare
+aggiornato un asset Yahoo. Le barre derivate sono elencate dal GET dei prezzi
+manuali con `source: "transaction"` e sono sola-lettura: PUT, DELETE e
+l'export di backup continuano a lavorare solo sulle righe manuali salvate.
 
 ### Metadati degli asset fixed income
 

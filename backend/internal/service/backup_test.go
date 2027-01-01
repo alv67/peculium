@@ -500,6 +500,12 @@ func (r *backupPriceRepo) FindLatest(ctx context.Context, assetID uuid.UUID) (*m
 func (r *backupPriceRepo) FindLatestForAssets(ctx context.Context, assetIDs []uuid.UUID) (map[uuid.UUID]*model.Price, error) {
 	return nil, nil
 }
+func (r *backupPriceRepo) FindLatestWithTrades(ctx context.Context, assetIDs []uuid.UUID) (map[uuid.UUID]*model.Price, error) {
+	return nil, nil
+}
+func (r *backupPriceRepo) FindTradePrices(ctx context.Context, assetIDs []uuid.UUID) ([]*model.Price, error) {
+	return nil, nil
+}
 func (r *backupPriceRepo) FindManualByAssets(ctx context.Context, assetIDs []uuid.UUID) ([]*model.Price, error) {
 	var out []*model.Price
 	for _, p := range r.prices {

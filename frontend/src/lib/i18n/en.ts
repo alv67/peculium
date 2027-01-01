@@ -1112,6 +1112,8 @@ export const en = {
     manualPrice: 'Manual price entry',
     manualPriceHint: 'Record dated prices by hand for assets without an automatic feed.',
     manualColVolume: 'Volume',
+    /** Neutral badge marking a read-only row derived from a transaction. */
+    manualSourceTransaction: 'From transaction',
     manualAdd: 'Add price',
     manualEditNamed: 'Edit the price of {date}',
     manualDelete: 'Delete price',

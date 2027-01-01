@@ -1028,6 +1028,8 @@ export const it = {
     manualPrice: 'Inserimento prezzo manuale',
     manualPriceHint: 'Inserisci prezzi datati a mano per gli asset senza fonte prezzi automatica.',
     manualColVolume: 'Volume',
+    /** Badge neutro che marca una riga di sola lettura derivata da transazione. */
+    manualSourceTransaction: 'Da transazione',
     manualAdd: 'Aggiungi prezzo',
     manualEditNamed: 'Modifica il prezzo del {date}',
     manualDelete: 'Elimina prezzo',

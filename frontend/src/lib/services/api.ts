@@ -180,11 +180,14 @@ export interface Price {
 
 /** One row of `GET /assets/{id}/prices/manual` (EPIC J.1): a hand-recorded
  * close for an asset without an automatic feed. `close` is a decimal string,
- * `volume` optional (null when never set). */
+ * `volume` optional (null when never set). `source` is `manual` for
+ * editable rows or `transaction` for read-only price points derived
+ * automatically from buy/sell transactions. */
 export interface ManualPrice {
   date: string
   close: string
   volume: number | null
+  source: 'manual' | 'transaction'
 }
 
 export interface ExposureRow {
