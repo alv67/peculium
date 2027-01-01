@@ -317,6 +317,16 @@ func (r *backupTransactionRepo) FindByID(ctx context.Context, id uuid.UUID) (*mo
 }
 func (r *backupTransactionRepo) Update(ctx context.Context, tx *model.Transaction) error { return nil }
 func (r *backupTransactionRepo) Delete(ctx context.Context, id uuid.UUID) error          { return nil }
+func (r *backupTransactionRepo) DeleteByPortfolio(ctx context.Context, portfolioID uuid.UUID) error {
+	kept := r.txs[:0]
+	for _, tx := range r.txs {
+		if tx.PortfolioID != portfolioID {
+			kept = append(kept, tx)
+		}
+	}
+	r.txs = kept
+	return nil
+}
 
 // backupAssetRepo implements repository.AssetRepository over backupStore.
 

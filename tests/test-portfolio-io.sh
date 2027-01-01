@@ -118,6 +118,22 @@ CODE=$(code_of "$RESP"); TXS=$(body_of "$RESP")
 TX_COUNT=$(jq '.transactions | length' <<<"$TXS")
 [ "$TX_COUNT" = "2" ] && ok "2 transazioni importate" || bad "transazioni importate: $TX_COUNT (atteso 2)"
 
+# --- re-import in overwrite: l'id del portafoglio deve restare lo stesso -------
+note "Re-import in modalità overwrite (id preservato)"
+OVR=$(jq -c --arg pid "$PID" '{document: .document, mode: "overwrite", name: "Overwritten", target_portfolio_id: $pid}' <<<"$DOC")
+RESP=$(http POST /portfolios/import "$OVR")
+CODE=$(code_of "$RESP"); OVR_BODY=$(body_of "$RESP")
+[ "$CODE" = "201" ] && ok "overwrite import -> 201" || bad "overwrite import -> $CODE (atteso 201): $OVR_BODY"
+NEWPID=$(jq -r '.id // empty' <<<"$OVR_BODY")
+[ "$NEWPID" = "$PID" ] && ok "overwrite preserva l'id del portafoglio" || bad "overwrite ha cambiato l'id: $NEWPID != $PID"
+RESP=$(http GET "/portfolios/$PID")
+PF2=$(body_of "$RESP")
+[ "$(jq -r '.name' <<<"$PF2")" = "Overwritten" ] && ok "nome aggiornato in place" || bad "nome dopo overwrite: $(jq -r '.name' <<<"$PF2")"
+[ "$(jq -r '.description' <<<"$PF2")" = "old file" ] && ok "descrizione dal documento" || bad "descrizione dopo overwrite: $(jq -r '.description' <<<"$PF2")"
+RESP=$(http GET "/portfolios/$PID/transactions")
+TX_COUNT=$(jq '.transactions | length' <<<"$(body_of "$RESP")")
+[ "$TX_COUNT" = "2" ] && ok "dopo overwrite le transazioni sono ancora 2" || bad "transazioni dopo overwrite: $TX_COUNT (atteso 2)"
+
 # --- default applicati agli asset creati ----------------------------------------
 note "Asset importati ricevono i default (price_source=yahoo)"
 RESP=$(http GET /assets)

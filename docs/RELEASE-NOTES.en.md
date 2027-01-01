@@ -3,19 +3,20 @@
 ## Unreleased
 
 ### Features
-- Prices can now be quoted per 100 of nominal (typical for bonds): a checkbox in the new **Advanced parameters** section of the asset's Data tab declares it, and transaction totals are computed accordingly
-- Assets that Yahoo does not cover (individual bonds, OTC certificates, pension funds, time deposits with a manual or disabled price source) accept manual prices: the asset's Data tab gains a Manual prices section to insert, edit and delete dated closing prices, which feed the chart, P/L and performance like any other price
-- You can create cash deposits and investment certificates, and record an issuer, issuer country, maturity and details such as coupon, rating, underlying or deposit rate on fixed-income assets
-- Bonds, certificates and cash now count in the geographic allocation through their issuer country. When no country breakdown exists, it defaults to 100% issuer country; an empty issuer-country field keeps the asset out. Sector allocation stays equity-only, and dashboard and portfolio charts identify each panel's universe
-- The asset's country can now be picked in the Data tab from the country list (or left empty): for stocks it is the only geographic input, and the Exposure tab shows that country and its region
-- On a stock's Exposure tab the geographic distribution is read-only and derived from the country set in the Data tab — the Yahoo refresh fills that country when it's still empty — while the sector distribution stays editable
-- New stocks arrive with their sector and industry already filled in from Yahoo, both when you add them and when you refresh their data from Yahoo
+- Bonds and other instruments whose price is quoted per 100 of nominal are entered with their real quote: turn on the new option in the asset's Advanced parameters and the app calculates the right value
+- You can record prices for assets that have no automatic quote (bonds, certificates, pension funds, deposits) from the asset's Data tab: insert, edit and delete dated closing prices, and they feed chart, P/L and returns like any other price
+- You can add cash deposits and investment certificates, and enter issuer, issuer country, maturity and details such as coupon, rating, underlying or deposit rate for bonds, certificates and deposits
+- Bonds, certificates and deposits also appear in the geographic allocation: each one counts for its issuer country, and leaving that field empty leaves it out. The sector allocation still only considers stocks and funds, and the dashboard and portfolio charts show which assets each chart covers
+- The asset's country is chosen from the list of countries in the Data tab (or left empty): for stocks it is the only geographic data, and the Exposure tab shows the country and its region
+- On a stock's Exposure tab the geographic distribution is read-only and follows the country set in the Data tab — the Yahoo refresh fills it when it's still empty — while the sector distribution stays editable
+- New stocks already come with sector and industry filled in from Yahoo, both when you add them and when you refresh them from Yahoo
 
 ### Fixes
-- A background update interrupted by a worker restart no longer stays “in progress” forever: it is marked as failed, and the next update can start
-- On phones the exposure editor fits the screen: the countries list no longer overflows the modal and the sector editor's prefill buttons stay visible
-- Leaving a weight empty while editing an asset's countries, regions or sectors now counts as zero instead of failing the save with a generic error, so you can fill only the rows that apply
-- The sector breakdown of ETFs imported from JustETF covers the whole fund: labels that used to be missing from the chart are classified correctly or shown as an "Other / Not Classified" share, and a partial breakdown no longer blocks saving the exposure
+- A background update interrupted by a restart no longer stays “in progress” forever: it is marked as failed and the next update can start
+- On phones the exposure editor fits the screen: the country list no longer overflows the dialog and the buttons that load the exposure stay visible
+- Leaving a weight empty while editing an asset's countries, regions or sectors is now treated as zero instead of failing the save, so you only need to fill the rows that apply
+- The sector breakdown of ETFs imported from JustETF now covers the whole fund: labels that used to be missing from the chart are assigned to the right sector or shown as “Other / Not Classified”, and a partial breakdown no longer prevents saving
+- When you import a file over an existing portfolio, the imported data now shows up right away and the portfolio keeps its links: it is updated in place instead of being replaced
 
 ## v1.1.0 — 18 Oct 2026
 
