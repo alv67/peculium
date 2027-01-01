@@ -3,6 +3,7 @@
   import { t } from '#lib/i18n/index.svelte.js'
   import {
     formatCurrency,
+    formatDate,
     assetTypeLabel,
     assetClassLabel,
     priceSourceLabel
@@ -133,7 +134,7 @@
       items.push(
         { label: t('asset.factIssuer'), value: a.issuer || '—', mono: false },
         { label: t('asset.factIssuerCountry'), value: a.issuer_country || '—', mono: true },
-        { label: t('asset.factMaturity'), value: a.maturity_date?.slice(0, 10) || '—', mono: true },
+        { label: t('asset.factMaturity'), value: formatDate(a.maturity_date) || '—', mono: true },
       )
     }
     return items

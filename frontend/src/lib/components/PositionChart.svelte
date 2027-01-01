@@ -11,7 +11,7 @@
     TooltipComponent,
   } from 'echarts/components'
   import { CanvasRenderer } from 'echarts/renderers'
-  import { formatCurrency } from '#lib/format.js'
+  import { formatCurrency, formatDate } from '#lib/format.js'
   import type { PositionPoint, SplitInfo } from '#lib/services/api.js'
   import { chartSemanticColors } from '#lib/chartPalette.js'
   import { PECULIUM_CHART_THEMES } from '#lib/chartTheme.js'
@@ -70,7 +70,7 @@
             const v = Array.isArray(p.value) ? p.value[1] : p.value
             return `${p.marker}${p.seriesName}: <b>${formatCurrency(Number(v), currency)}</b>`
           })
-        const dateLabel = date ? `<div>${new Date(date).toLocaleDateString()}</div>` : ''
+        const dateLabel = date ? `<div>${formatDate(date)}</div>` : ''
         return `${dateLabel}${lines.join('<br/>')}`
       },
     },
@@ -87,7 +87,7 @@
       type: 'time',
       axisLabel: {
         fontSize: 11,
-        formatter: (value: string | number) => new Date(value).toLocaleDateString(),
+        formatter: (value: string | number) => formatDate(value),
       },
     },
     yAxis: {

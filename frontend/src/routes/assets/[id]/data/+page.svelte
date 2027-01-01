@@ -5,6 +5,7 @@
   import { CANONICAL_COUNTRIES, countryDisplayName } from '#lib/countryNames.js'
   import { History, RefreshCw, Trash2 } from 'lucide-svelte'
   import Button from '#lib/components/ui/Button.svelte'
+  import DateInput from '#lib/components/ui/DateInput.svelte'
   import Spinner from '#lib/components/ui/Spinner.svelte'
   import ManualPricesCard from '#lib/components/domain/ManualPricesCard.svelte'
   import { getAssetPage } from '../context'
@@ -181,7 +182,7 @@
           </div>
           <div>
             <label for="asset-maturity" class="mb-1 block text-xs font-medium text-muted-foreground">{t('asset.factMaturity')}</label>
-            <input id="asset-maturity" type="date" bind:value={ctx.form.maturity_date} class="w-full rounded-control border border-input px-3 py-2 text-sm" />
+            <DateInput id="asset-maturity" bind:value={ctx.form.maturity_date} />
           </div>
           {#each fixedIncomeFields[ctx.form.type] ?? [] as field (field.key)}
             <div>

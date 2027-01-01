@@ -10,7 +10,7 @@
   } from '#lib/services/api.js'
   import { t } from '#lib/i18n/index.svelte.js'
   import { isAdmin } from '#lib/stores/auth.svelte.js'
-  import { formatDuration } from '#lib/format.js'
+  import { formatDuration, formatDate } from '#lib/format.js'
   import { priceRefresh } from '#lib/stores/priceRefresh.svelte.js'
   import { ChevronRight } from 'lucide-svelte'
   import Badge from '#lib/components/ui/Badge.svelte'
@@ -378,7 +378,7 @@
                 <Td class="whitespace-nowrap text-muted-foreground sm:pr-4 max-sm:whitespace-normal max-sm:py-0.5 max-sm:text-xs max-sm:col-start-1 max-sm:row-start-2">
                   <time datetime={item.at}>
                     <span class="max-sm:hidden">{new Date(item.at).toLocaleString()}</span>
-                    <span class="hidden max-sm:block">{new Date(item.at).toLocaleDateString()}</span>
+                    <span class="hidden max-sm:block">{formatDate(item.at)}</span>
                     <span class="hidden max-sm:block">{new Date(item.at).toLocaleTimeString()}</span>
                   </time>
                 </Td>

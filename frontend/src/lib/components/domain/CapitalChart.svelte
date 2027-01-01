@@ -10,7 +10,7 @@
     TooltipComponent,
   } from 'echarts/components'
   import { CanvasRenderer } from 'echarts/renderers'
-  import { formatCurrency } from '#lib/format.js'
+  import { formatCurrency, formatMonth } from '#lib/format.js'
   import type { PerformanceBucket } from '#lib/services/api.js'
   import { chartSemanticColors } from '#lib/chartPalette.js'
   import { PECULIUM_CHART_THEMES } from '#lib/chartTheme.js'
@@ -64,16 +64,13 @@
   // same convention as PositionChart / PerformanceChart.
   const semantic = $derived(chartSemanticColors(resolved()))
 
-  /** "2025-06" → "Jun 2025" (month name follows the browser locale);
+  /** "2025-06" → "Jun 2025" (month name follows the app locale);
    * "2025" stays "2025" on the annual granularity. */
   function formatPeriod(period: string): string {
     if (granularity !== 'month') return period
     const [year, month] = period.split('-').map(Number)
     if (!year || !month) return period
-    return new Date(year, month - 1, 1).toLocaleDateString(undefined, {
-      month: 'short',
-      year: 'numeric',
-    })
+    return formatMonth(new Date(year, month - 1, 1))
   }
 
   // ── "View as table" (EPIC K.5b, spec §9.1) ──────────────────────────────

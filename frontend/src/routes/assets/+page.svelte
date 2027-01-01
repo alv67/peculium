@@ -4,7 +4,7 @@
   import { toast } from '#lib/stores/toast.svelte.js'
   import { t } from '#lib/i18n/index.svelte.js'
   import { assetApi, settingsApi, type Asset, type Currency } from '#lib/services/api.js'
-  import { formatCurrency } from '#lib/format.js'
+  import { formatCurrency, formatDate } from '#lib/format.js'
   import { Plus, Trash2 } from 'lucide-svelte'
   import Badge from '#lib/components/ui/Badge.svelte'
   import Button from '#lib/components/ui/Button.svelte'
@@ -107,7 +107,7 @@
                   <span class="font-semibold">{formatCurrency(a.last_close, a.currency)}</span>
                   {#if a.last_close_date}
                     <span class="block text-xs font-normal text-muted-foreground">
-                      {new Date(a.last_close_date).toLocaleDateString()}
+                      {formatDate(a.last_close_date)}
                     </span>
                   {/if}
                 {:else}
