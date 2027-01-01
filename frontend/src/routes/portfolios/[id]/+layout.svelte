@@ -399,10 +399,19 @@
   // Import lives in the `⋯` menu too (K.4a). The shared modal keeps both
   // modes: overwrite THIS portfolio (the only target it is given — the
   // all-portfolios picker stays on the `/portfolios` list page) or register
-  // the document as a new portfolio. Success reloads the whole shell, from
-  // the first transactions page (an overwrite can change everything the
-  // tabs show).
+  // the document as a new portfolio. Overwrite keeps the portfolio id, so it
+  // reloads the shell in place (an overwrite can change everything the tabs
+  // show, transactions reset to the first page); a "new" import returns a
+  // different id and navigates to the freshly created portfolio.
   let showImport = $state(false)
+
+  function afterImport(created: Portfolio): void {
+    if (created.id !== id) {
+      void goto(resolve(`portfolios/${created.id}`))
+      return
+    }
+    void reloadAfterImport()
+  }
 
   async function reloadAfterImport(): Promise<void> {
     txPage = 1
@@ -747,7 +756,7 @@
 <ImportPortfolioModal
   bind:open={showImport}
   portfolios={portfolio ? [portfolio] : []}
-  onsuccess={reloadAfterImport}
+  onsuccess={afterImport}
 />
 
 <ConfirmDialog

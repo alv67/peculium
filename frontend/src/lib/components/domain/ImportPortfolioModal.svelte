@@ -24,7 +24,7 @@
   }: {
     open?: boolean
     portfolios?: Portfolio[]
-    onsuccess?: () => void
+    onsuccess?: (created: Portfolio) => void
   } = $props()
 
   let fileInput = $state<HTMLInputElement | null>(null)
@@ -82,7 +82,7 @@
     importing = true
     importError = ''
     try {
-      await portfolioApi.importDoc({
+      const created = await portfolioApi.importDoc({
         document: importDoc,
         mode: importMode,
         name: importMode === 'new' ? importName : undefined,
@@ -100,7 +100,7 @@
         .catch(() => {})
       toast.success(t('portfolio.imported'))
       open = false
-      onsuccess?.()
+      onsuccess?.(created)
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : t('portfolio.importFailed')
       importError = message

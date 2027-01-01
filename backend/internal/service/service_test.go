@@ -474,6 +474,16 @@ func (f *fakeTransactionRepo) FindByID(ctx context.Context, id uuid.UUID) (*mode
 }
 func (f *fakeTransactionRepo) Update(ctx context.Context, tx *model.Transaction) error { return nil }
 func (f *fakeTransactionRepo) Delete(ctx context.Context, id uuid.UUID) error          { return nil }
+func (f *fakeTransactionRepo) DeleteByPortfolio(ctx context.Context, portfolioID uuid.UUID) error {
+	kept := f.txs[:0]
+	for _, tx := range f.txs {
+		if tx.PortfolioID != portfolioID {
+			kept = append(kept, tx)
+		}
+	}
+	f.txs = kept
+	return nil
+}
 
 func newSyncTestService(t *testing.T, a *fakeAssetRepo, tx *fakeTransactionRepo, yf yahooFetcher) *Service {
 	t.Helper()
