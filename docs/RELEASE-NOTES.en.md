@@ -16,6 +16,7 @@
 - Assets already used in a portfolio no longer offer a delete action: the trash button is gone from the Assets list, and the delete button in the asset's Data tab is disabled with a short note explaining why
 
 ### Fixes
+- In Safari the calendar opened from a date field now closes again after choosing a date or clicking outside
 - Date fields now follow the app's language instead of the browser's: in Italian dates show and are typed as day/month/year, in English as month/day/year; the calendar button still picks one for you
 - A background update interrupted by a restart no longer stays “in progress” forever: it is marked as failed and the next update can start
 - On phones the exposure editor fits the screen: the country list no longer overflows the dialog and the buttons that load the exposure stay visible

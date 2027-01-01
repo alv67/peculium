@@ -21,8 +21,9 @@
    * visible on blur so the user sees what they wrote. Arrow keys edit the
    * field like the native one: left/right move the caret, up/down step the
    * day, month or year segment under it. A calendar button opens
-   * the native picker through a hidden `<input type="date">` (`showPicker()`,
-   * with a focus/click fallback on browsers that lack it).
+   * the native picker through a hidden `<input type="date">`: it focuses that
+   * input first so Safari can dismiss the picker (WebKit bug 261743), then
+   * calls `showPicker()`, with a click fallback on browsers that lack it.
    *
    * Visual recipe mirrors `ui/Input` (`error` flips the border and sets
    * `aria-invalid`); the caller's `class` lands on the wrapper (the control
@@ -101,7 +102,12 @@
   }
 
   function handlePicker(e: Event): void {
-    const iso = (e.currentTarget as HTMLInputElement).value
+    const input = e.currentTarget as HTMLInputElement
+    const iso = input.value
+    // Release the picker on every browser: Safari dismisses it only when its
+    // input loses focus (WebKit bug 261743), and `change` is the moment the
+    // user is done picking.
+    input.blur()
     if (!iso) return
     raw = false
     commit(iso)
@@ -133,12 +139,15 @@
   function openPicker(): void {
     const el = picker
     if (!el) return
+    // Focus the hidden input first: WebKit only dismisses a `showPicker()`
+    // calendar on blur of the focused input it belongs to (WebKit bug
+    // 261743), so an unfocused one stays open forever on Safari.
+    el.focus()
     try {
       el.showPicker()
     } catch {
       // Older browsers (e.g. Safari): opening the native input directly
       // still lets the user pick a date.
-      el.focus()
       el.click()
     }
   }

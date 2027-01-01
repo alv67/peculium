@@ -16,6 +16,7 @@
 - Gli asset già usati in un portafoglio non offrono più l'eliminazione: il cestino scompare dalla lista degli asset e il pulsante di eliminazione nel tab Dati dell'asset è disabilitato, con una breve nota che spiega il motivo
 
 ### Correzioni
+- Su Safari il calendario aperto da un campo data ora si richiude dopo aver scelto una data o cliccando fuori
 - I campi data seguono ora la lingua dell'app e non quella del browser: in italiano le date si vedono e si scrivono nel formato giorno/mese/anno, in inglese mese/giorno/anno; il pulsante con il calendario le sceglie sempre al volo
 - Un aggiornamento in background interrotto da un riavvio non resta più «in corso» per sempre: viene segnato come fallito e l'aggiornamento successivo può partire
 - Su telefono l'editor dell'esposizione sta nella schermata: la lista dei paesi non sborda più dalla finestra e i pulsanti per caricare l'esposizione restano visibili
