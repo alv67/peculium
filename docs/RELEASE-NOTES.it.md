@@ -16,6 +16,7 @@
 - Gli asset già usati in un portafoglio non offrono più l'eliminazione: il cestino scompare dalla lista degli asset e il pulsante di eliminazione nel tab Dati dell'asset è disabilitato, con una breve nota che spiega il motivo
 
 ### Correzioni
+- Gli strumenti che hai comprato ma di cui non hai ancora un prezzo di mercato — obbligazioni, certificati, depositi o azioni prima che vengano scaricate le quotazioni — non mostrano più zero né spariscono da totali e allocazioni: l'app usa il prezzo dell'ultimo acquisto o vendita come loro valore e lo mostra in sola lettura tra i prezzi dell'asset
 - Su Safari il calendario aperto da un campo data ora si richiude dopo aver scelto una data o cliccando fuori
 - I campi data seguono ora la lingua dell'app e non quella del browser: in italiano le date si vedono e si scrivono nel formato giorno/mese/anno, in inglese mese/giorno/anno; il pulsante con il calendario le sceglie sempre al volo
 - Un aggiornamento in background interrotto da un riavvio non resta più «in corso» per sempre: viene segnato come fallito e l'aggiornamento successivo può partire

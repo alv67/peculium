@@ -156,7 +156,11 @@ func (r *portfolioRepo) HoldingsDetailed(ctx context.Context, portfolioIDs []uui
 		FROM transactions t
 		JOIN assets a ON a.id = t.asset_id
 		LEFT JOIN LATERAL (
-			SELECT close FROM prices WHERE asset_id = t.asset_id ORDER BY date DESC LIMIT 1
+			SELECT close FROM (
+				SELECT date, close FROM prices WHERE asset_id = t.asset_id
+				UNION ALL
+				SELECT date, close FROM (`+tradePointsSQL+`) tp WHERE tp.asset_id = t.asset_id
+			) pts ORDER BY date DESC LIMIT 1
 		) p ON TRUE
 		WHERE t.portfolio_id = ANY($1::uuid[])
 		ORDER BY t.portfolio_id, a.ticker`, portfolioIDs)

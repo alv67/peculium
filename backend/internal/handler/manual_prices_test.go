@@ -73,6 +73,35 @@ func (f *manualTestPriceRepo) FindManualByAssets(ctx context.Context, assetIDs [
 	return out, nil
 }
 
+// FindTradePrices mirrors the real unshadowed-points rule: a trade day that
+// already has a stored row yields no derived point.
+func (f *manualTestPriceRepo) FindTradePrices(ctx context.Context, assetIDs []uuid.UUID) ([]*model.Price, error) {
+	var out []*model.Price
+	for _, p := range f.rows {
+		if p.Source != "transaction" {
+			continue
+		}
+		shadowed := false
+		for _, s := range f.rows {
+			if (s.Source == "manual" || s.Source == "yahoo") && s.AssetID == p.AssetID && s.Date.Equal(p.Date) {
+				shadowed = true
+				break
+			}
+		}
+		if shadowed {
+			continue
+		}
+		for _, id := range assetIDs {
+			if p.AssetID == id {
+				out = append(out, p)
+				break
+			}
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Date.Before(out[j].Date) })
+	return out, nil
+}
+
 func (f *manualTestPriceRepo) DeleteManual(ctx context.Context, assetID uuid.UUID, date time.Time) (int64, error) {
 	var kept []*model.Price
 	deleted := int64(0)
@@ -124,8 +153,8 @@ func TestUpsertManualPrice_ResponseShape(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &row); err != nil {
 		t.Fatal(err)
 	}
-	if len(row) != 3 || string(row["date"]) != `"2026-01-15"` || string(row["close"]) != `"103.2"` || string(row["volume"]) != `0` {
-		t.Fatalf("row = %s, want {date:\"2026-01-15\", close:\"103.2\", volume:0}", rec.Body.String())
+	if len(row) != 4 || string(row["date"]) != `"2026-01-15"` || string(row["close"]) != `"103.2"` || string(row["volume"]) != `0` || string(row["source"]) != `"manual"` {
+		t.Fatalf("row = %s, want {date:\"2026-01-15\", close:\"103.2\", volume:0, source:\"manual\"}", rec.Body.String())
 	}
 
 	rec = httptest.NewRecorder()

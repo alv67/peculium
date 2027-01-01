@@ -140,4 +140,47 @@ check "$(jq -r '.assets[] | select(.ticker != null) | .quote_divisor' <<<"$EXPOR
 BASE_SUMMARY=$(curl -fsS "$API/portfolios/$PID/summary" -H "Authorization: Bearer $TOKEN") || fail "read default-divisor summary"
 check "$(jq -r '.total_value | tonumber' <<<"$BASE_SUMMARY")" 100 "divisor 1 keeps quantity × price"
 
+# ── Automatic price derived from buy/sell transactions (#344) ──────────────
+# A bond bought with no stored price is valued at the trade price: 5000
+# nominal at 100 with divisor 100 is 5000, included in totals and active.
+TP_RESPONSE=$(create_asset "{\"ticker\":\"JTP$(date +%s)\",\"name\":\"J trade price bond\",\"type\":\"bond\",\"currency\":\"EUR\",\"price_source\":\"none\",\"issuer_country\":\"IT\",\"quote_divisor\":100}")
+TP_BODY=${TP_RESPONSE%$'\n'*}
+TP_STATUS=${TP_RESPONSE##*$'\n'}
+check "$TP_STATUS" 201 "create trade-price bond"
+TP_ID=$(jq -r '.id' <<<"$TP_BODY")
+TPPF=$(curl -fsS -X POST "$API/portfolios" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"name":"EPIC J trade price","currency":"EUR"}')
+TPPID=$(jq -r '.id // empty' <<<"$TPPF")
+[[ -n "$TPPID" ]] || fail "create trade-price portfolio"
+curl -fsS -X POST "$API/portfolios/$TPPID/transactions" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"asset_id\":\"$TP_ID\",\"type\":\"buy\",\"quantity\":5000,\"price\":100,\"date\":\"${TODAY}T00:00:00Z\"}" >/dev/null || fail "buy 5000 nominal with no stored price"
+TP_SUMMARY=$(curl -fsS "$API/portfolios/$TPPID/summary" -H "Authorization: Bearer $TOKEN") || fail "read trade-price summary"
+check "$(jq -r '.total_value | tonumber' <<<"$TP_SUMMARY")" 5000 "trade price values the bond at 5000"
+check "$(jq -r '.active.value | tonumber' <<<"$TP_SUMMARY")" 5000 "active value includes the trade price"
+check "$(jq -r '.active.invested | tonumber' <<<"$TP_SUMMARY")" 5000 "active invested includes the unpriced bond"
+TP_QUOTE=$(curl -fsS "$API/assets/$TP_ID/quote" -H "Authorization: Bearer $TOKEN") || fail "read trade-price quote"
+check "$(jq -r '.has_data' <<<"$TP_QUOTE")" true "quote has data from the transaction"
+check "$(jq -r '.last_close | tonumber' <<<"$TP_QUOTE")" 100 "quote last close is the trade price"
+
+TP_PRICES=$(curl -fsS "$API/assets/$TP_ID/prices/manual" -H "Authorization: Bearer $TOKEN") || fail "list manual prices"
+check "$(jq -r 'length' <<<"$TP_PRICES")" 1 "one automatic row from the transaction"
+check "$(jq -r '.[0].source' <<<"$TP_PRICES")" transaction "automatic row marked as transaction"
+check "$(jq -r '.[0].close | tonumber' <<<"$TP_PRICES")" 100 "automatic row carries the trade price"
+
+# A manual price on the same date shadows the automatic row; deleting it
+# brings the automatic row back.
+curl -fsS -X PUT "$API/assets/$TP_ID/prices/manual" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d "{\"date\":\"$TODAY\",\"close\":101}" >/dev/null || fail "add manual price on trade date"
+TP_PRICES=$(curl -fsS "$API/assets/$TP_ID/prices/manual" -H "Authorization: Bearer $TOKEN") || fail "list manual prices after put"
+check "$(jq -r 'length' <<<"$TP_PRICES")" 1 "manual row replaces the automatic one"
+check "$(jq -r '.[0].source' <<<"$TP_PRICES")" manual "same-date row is the manual one"
+TP_SUMMARY=$(curl -fsS "$API/portfolios/$TPPID/summary" -H "Authorization: Bearer $TOKEN") || fail "read summary after manual price"
+check "$(jq -r '.total_value | tonumber' <<<"$TP_SUMMARY")" 5050 "stored price wins over the trade price"
+curl -fsS -X DELETE "$API/assets/$TP_ID/prices/manual/$TODAY" -H "Authorization: Bearer $TOKEN" >/dev/null || fail "delete manual price"
+TP_PRICES=$(curl -fsS "$API/assets/$TP_ID/prices/manual" -H "Authorization: Bearer $TOKEN") || fail "list manual prices after delete"
+check "$(jq -r '.[0].source' <<<"$TP_PRICES")" transaction "automatic row returns after deleting the manual one"
+TP_SUMMARY=$(curl -fsS "$API/portfolios/$TPPID/summary" -H "Authorization: Bearer $TOKEN") || fail "read summary after delete"
+check "$(jq -r '.total_value | tonumber' <<<"$TP_SUMMARY")" 5000 "value falls back to the trade price"
+
 printf 'EPIC J.2/J.3 smoke test: PASS\n'

@@ -303,13 +303,15 @@ type ManualPriceInput struct {
 	Volume int64           `json:"volume"`
 }
 
-// ManualPrice is one stored manual bar in the API response shape: the
-// calendar date as "YYYY-MM-DD" and the close as the quoted decimal string
-// the rest of the API uses.
+// ManualPrice is one price bar in the manual-prices API response shape: the
+// calendar date as "YYYY-MM-DD", the close as the quoted decimal string the
+// rest of the API uses, and the source: "manual" for a stored user-entered
+// bar, "transaction" for a read-only point derived from a buy/sell trade.
 type ManualPrice struct {
 	Date   string          `json:"date"`
 	Close  decimal.Decimal `json:"close"`
 	Volume int64           `json:"volume"`
+	Source string          `json:"source"`
 }
 
 // FXRatePoint is one daily base->quote rate in the stored FX history series.

@@ -26,13 +26,21 @@ func toManualPrice(p *model.Price) model.ManualPrice {
 		Date:   p.Date.UTC().Format(manualPriceLayout),
 		Close:  p.Close,
 		Volume: p.Volume,
+		Source: "manual",
 	}
 }
 
-// ManualPrices returns the stored manual price bars of an asset, newest date
-// first. Only rows with source "manual" are ever returned, so Yahoo bars can
-// not leak into (or be edited through) this API. Missing assets yield
-// ErrAssetNotFound; assets without manual bars yield an empty (non-nil) slice.
+func toTradeManualPrice(p *model.Price) model.ManualPrice {
+	mp := toManualPrice(p)
+	mp.Source = "transaction"
+	return mp
+}
+
+// ManualPrices returns the stored manual bars of an asset merged with its
+// transaction-derived price points, newest date first. Yahoo bars never
+// appear here; derived bars are read-only (source "transaction") and a
+// stored manual bar on the same date shadows them. Missing assets yield
+// ErrAssetNotFound; assets without bars yield an empty (non-nil) slice.
 func (s *Service) ManualPrices(ctx context.Context, assetID uuid.UUID) ([]model.ManualPrice, error) {
 	if _, err := s.repos.Asset.FindByID(ctx, assetID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -40,13 +48,35 @@ func (s *Service) ManualPrices(ctx context.Context, assetID uuid.UUID) ([]model.
 		}
 		return nil, err
 	}
-	rows, err := s.repos.Price.FindManualByAssets(ctx, []uuid.UUID{assetID})
+	manual, err := s.repos.Price.FindManualByAssets(ctx, []uuid.UUID{assetID})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]model.ManualPrice, 0, len(rows))
-	for i := len(rows) - 1; i >= 0; i-- {
-		out = append(out, toManualPrice(rows[i]))
+	trades, err := s.repos.Price.FindTradePrices(ctx, []uuid.UUID{assetID})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]model.ManualPrice, 0, len(manual)+len(trades))
+	i, j := len(manual)-1, len(trades)-1
+	for i >= 0 || j >= 0 {
+		switch {
+		case i < 0:
+			out = append(out, toTradeManualPrice(trades[j]))
+			j--
+		case j < 0:
+			out = append(out, toManualPrice(manual[i]))
+			i--
+		case manual[i].Date.After(trades[j].Date):
+			out = append(out, toManualPrice(manual[i]))
+			i--
+		case trades[j].Date.After(manual[i].Date):
+			out = append(out, toTradeManualPrice(trades[j]))
+			j--
+		default:
+			out = append(out, toManualPrice(manual[i]))
+			i--
+			j--
+		}
 	}
 	return out, nil
 }
