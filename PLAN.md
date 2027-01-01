@@ -66,7 +66,7 @@ and personal finances.
 - [x] Asset price chart: in-place zoom + YTD selector — **EPIC F.9 (#52)**
 - [x] Per-country exposure storage + three dimensions (countries / regions / sectors) — **EPIC B.13 (#58)**
 - [x] Morningstar exposure source (custom resolver) + backend route + UI prefill — **EPIC B.14 (#59)**
-- [ ] Auto-identify the domicile country and GICS sector of an equity as exposure lists on creation — **#202**
+- [x] Auto-identify the domicile country, GICS sector and industry from Yahoo on creation and refresh — **#202** (closed: exposure is derived from the scalar values, no stored rows for stocks)
 - [x] Provider exposure cache (Redis TTL + `?refresh=1`) and persisted provenance (source + date) — **PR #67**
 - [x] Stock splits as markers on the asset price chart (`GET /assets/{id}/splits` + markLine)
 - [x] Design system & dark mode: semantic tokens, 3-mode theme, `ui/` primitives, responsive AppShell — **EPIC D (#37)**
@@ -78,7 +78,8 @@ and personal finances.
 - [x] Manual price entry for non-Yahoo assets (endpoint + Data-tab UI) — **J.1 (#105)**
 - [x] Fixed-income metadata and selectable `cash`/`certificate` types — **J.2/J.3 (#106, #107)**
 - [x] Fixed-income geography and sector exposure — **J.4 (#108)**
-- [ ] Remaining **EPIC J (#113)**: deposit interest accrual (J.5 #109), bond metrics (J.6 #110), credit allocation (J.7 #111), pension wrappers (J.8 #112)
+- [ ] Asset form and detail pages by asset type — **#281** (PR #282): stock, bond and certificate done, then cash, ETF, mutual fund, crypto, commodity
+- [ ] Remaining **EPIC J (#113)**: deposit interest accrual (J.5 #109), bond metrics (J.6 #110), credit allocation (J.7 #111), pension wrappers (J.8 #112) — post-MVP, on hold
 
 ### Phase 3 — Multi-tenancy & family sharing
 
@@ -126,6 +127,7 @@ User         → id, email, name, password_hash, role, status, base_currency, cr
 Portfolio    → id, user_id, name, description, currency, created_at
 Asset        → id, isin, ticker, name, type, asset_class, price_source, country, exchange, currency, sector, industry
                + maturity_date, issuer, issuer_country, attributes JSONB (fixed income, EPIC J / J.2)
+               + quote_divisor (default 1; 100 for quotes per 100 of nominal)
 Transaction  → id, portfolio_id, asset_id, type (buy/sell/dividend/split/fee; deposit/withdrawal planned — #101),
                quantity, price, date, fees, notes
 Price        → id, asset_id, date, open, high, low, close, volume, source
@@ -244,7 +246,7 @@ peculium/
 
 ---
 
-## Current status (18 Oct 2026)
+## Current status (1 Jan 2027)
 
 **Release v1.1.0** is the current release: **external data & sync**. Price,
 history, splits and metadata work runs through the PostgreSQL-backed job queue,
@@ -257,6 +259,19 @@ latest close, the running build (version, commit, build time) is shown in the
 interface, and a user backup restore queues the asset sync on commit. It also
 carries the user manual (EN/IT) on the website, published with each release tag.
 
+On **`develop`** (unreleased since then): the first half of **EPIC J**
+(manual prices J.1, fixed-income metadata J.2, `cash` and `certificate` types
+J.3, geography from the issuer country J.4), the per-asset **quote divisor**
+(quotes per 100 of nominal, e.g. bonds), the country-centred geography (stock
+geography read-only from `country`, fixed income from `issuer_country`,
+canonical country list), country, sector and industry filled from the Yahoo
+meta lookup, and the worker fix for orphaned jobs. Everything is still under
+`Unreleased` until the next version tag.
+
+**In progress**: the per-type asset form and detail pages (#281, PR #282) —
+stock, bond and certificate increments done; cash, ETF, mutual fund, crypto and
+commodity remaining, then UI screenshots and guide updates.
+
 The previous release, **v1.0.0**, was the first official release under the
 Peculium name, adding the admin area (user governance and
 server settings), per-user and server-wide backup & restore, clear login
@@ -268,10 +283,11 @@ Phase 0, Phase 1 (including EPIC A) and EPIC B are complete and released. The
 dashboard/portfolio v2 (EPIC I) shipped in v0.5.0 and the UX/UI redesign
 (EPIC K) in v0.6.0.
 
-The next planned work, in order: **E.10 —
+After the per-type rollout, the next planned work is **E.10 —
 portfolios page full-width cards with summary info** (#104) and **C.1 — risk
-metrics endpoint** (#22, the entry point of **EPIC C** (#39)). The rest of
-EPIC J (fixed-income metadata (J.2 #106) through pension wrappers (J.8 #112)),
-**EPIC G — new features** (#41) and the residual **EPIC H — infrastructure &
-quality** (#42) follow as listed in the phases above. See STATUS.md for the
-detailed state.
+metrics endpoint** (#22, the entry point of **EPIC C** (#39)), followed by the
+rest of **EPIC G — new features** (#41) and the residual **EPIC H —
+infrastructure & quality** (#42) as listed in the phases above. The remaining
+EPIC J items (J.5 interest accrual, J.6 bond metrics, J.7 credit allocation,
+J.8 pension wrapper) are post-MVP and on hold. See STATUS.md for the detailed
+state.

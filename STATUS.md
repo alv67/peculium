@@ -1,4 +1,4 @@
-# Peculium — Project Status (20 Oct 2026)
+# Peculium — Project Status (1 Jan 2027)
 
 ## Infrastructure
 
@@ -91,7 +91,12 @@ issuer country, maturity and type-specific attributes; `cash` and `certificate` 
 selectable asset types, with certificates assigned to the `other` investment class.
 An asset-level quote divisor (`quote_divisor`, default 1) lets a quote be expressed per
 100 of nominal, with every buy/sell amount and market value computed as
-quantity × price / divisor; dividends and fees stay absolute amounts.
+quantity × price / divisor; dividends and fees stay absolute amounts. Geography is
+derived from a single country: the asset's `country` for stocks (read-only Exposure
+tab showing country and region) and `issuer_country` for fixed income, both chosen
+from the canonical country list; ETFs and mutual funds keep editable breakdowns. The
+Yahoo meta lookup fills country (ISO code), GICS sector and industry at creation and
+on refresh, without extra provider calls.
 
 ### Design system (EPIC D/E)
 
@@ -146,7 +151,8 @@ external call is covered — prices, FX, splits, asset metadata and the ETF/Morn
 lookups, with the ticker beside the ISIN — and the pages read from the cache and update as the
 queued work completes, so a slow source no longer blocks the interface. A user backup restore
 also queues the asset sync when it commits, so restored assets get their market data right
-away.
+away. A job left running by a worker restart is marked failed on startup, so it no longer stays
+"in progress" forever and the next update can start.
 
 The asset page reports the completeness of its price history (still downloading, absent, or
 partial, each with the action to complete it) and labels the date of its latest close, which the
@@ -154,7 +160,7 @@ backend resolves from a single source across installations. The running build (v
 and build time) is visible in the sidebar, on the login page and in Settings → Preferences
 ("About this app").
 
-### Manual prices (EPIC J, first step)
+### Fixed-income assets (EPIC J, first half: J.1–J.4)
 
 Assets whose `price_source` is `manual` or `none` (individual bonds, OTC
 certificates, pension funds, time deposits) accept dated close prices entered by
@@ -164,6 +170,17 @@ form and the editable/deletable history, backed by
 only, no future dates). Manual bars live in the same `prices` table as Yahoo
 bars, so they feed the chart, P/L and TWR like any other price, and the Yahoo
 sync paths never touch them.
+
+Bonds, certificates and cash deposits carry `issuer`, `issuer_country`,
+`maturity_date` and a free-form `attributes` JSONB (coupon, rating,
+certificate type/underlying/strike/barrier, deposit rate/frequency), edited in
+the Data tab; `cash` and `certificate` are selectable asset types and
+`quote_divisor` declares quotes per 100 of nominal. A set `issuer_country`
+seeds a 100% country exposure when no breakdown exists and the asset joins the
+geographic allocation (an empty issuer country opts it out); sectors stay
+equity-only.
+
+The next phase of the same epic is the per-type asset form and detail pages.
 
 ### Website
 
@@ -201,10 +218,12 @@ exchange selector.
 
 ## Not yet implemented
 
-- **EPIC J — new asset classes** (#113): fixed-income
-  metadata (J.2 #106), `cash`/`certificate` types (J.3 #107), fixed-income exposure
-  (J.4 #108), deposit interest accrual (J.5 #109), bond metrics (J.6 #110), credit
-  allocation (J.7 #111), pension wrappers (J.8 #112).
+- **EPIC J — new asset classes** (#113): the first half is done (J.1–J.4); the
+  post-MVP remainder is on hold — deposit interest accrual (J.5 #109), bond
+  metrics (J.6 #110), credit allocation (J.7 #111), pension wrappers (J.8 #112).
+- **Per-type asset form and detail pages** (#281, PR #282, in progress):
+  stock, bond and certificate done; cash, ETF, mutual fund, crypto and
+  commodity remaining, with UI screenshots and guide updates before closing.
 - **EPIC C — risk metrics** (#39): Sharpe, max drawdown and volatility (C.1 #22), benchmark
   regression (C.2 #23), Monte Carlo (C.3 #24) and investment strategy & rebalancing (C.4 #114).
 - Securities-account model (#101): available capital, deposits/withdrawals and wealth-based
@@ -213,7 +232,6 @@ exchange selector.
   family views (G.5 #30).
 - Transaction CSV import (G.1 #26), watchlist and price-target alerts (G.2 #27), periodic
   reports (G.3 #28) and the annual tax report (G.4 #29).
-- Domicile country and GICS sector auto-identified from the exposure lists on creation (#202).
 - PWA / offline (G.6 #31) and in-app contextual help (#149).
 - Audit log for shared data, admin-only view (#207).
 - Expense tracking, budget and goals (Phase 4).

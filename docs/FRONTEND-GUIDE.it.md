@@ -177,13 +177,14 @@ frontend/
     │   ├── i18n/           # dizionari en.ts/it.ts + store del locale reattivo
     │   ├── chartPalette.ts # palette serie + risoluzione token a runtime (dark-aware)
     │   ├── chartTheme.ts   # temi ECharts registrati per light/dark
+    │   ├── assetProfile.ts # campi form, tab e chip dell'header per tipo di asset
     │   └── format.ts       # formattatori + etichette classi (capitolo 6)
     └── routes/             # le pagine
         ├── +layout.ts      # ssr=false, prerender=false
         ├── +layout.svelte  # guardia auth, AppShell, Toaster
         ├── +page.svelte    # Dashboard (/)
         ├── login/          # login + registrazione (una pagina, un toggle)
-        ├── assets/         # elenco titoli + creazione (autocomplete)
+        ├── assets/         # elenco titoli + creazione (modale type-first)
         ├── assets/[id]/    # shell del dettaglio asset: header sticky,
         │   │               #   tab; tutto il data loading + context
         │   ├── +page.svelte        #   tab Panoramica (indice): grafico
@@ -373,6 +374,30 @@ titoli del drill di allocazione di entrambe le pagine, e nel dettaglio asset
 `priceSourceLabel` etichettano allo stesso modo le superfici Tipo e Fonte
 prezzo del dettaglio asset e della modale di creazione.
 
+### `lib/assetProfile.ts`
+
+I profili UI dichiarativi per tipo che stanno dietro alla modale di creazione
+asset e alla shell del dettaglio. `assetProfile(type)` restituisce il profilo
+del tipo; **stock** è la base su cui ogni altro tipo si appoggia finché non
+ha un profilo proprio (oggi ce l'hanno solo `bond` e `certificate`), quindi un
+tipo sconosciuto o non ancora caricato si comporta esattamente come
+un'azione. Ogni profilo dichiara:
+
+| Campo | Cosa pilota |
+|---|---|
+| `createFields` | i campi della modale, in ordine di rendering, ognuno con etichetta, controllo (autocomplete `ticker`, testo, valuta, fonte prezzo, paese, data) e hint/placeholder opzionali. Base stock: ticker · nome · ISIN · tipo · valuta · exchange · fonte prezzo. Bond/certificato: ISIN · nome · codice (testo semplice, niente lookup) · tipo · valuta · emittente · paese emittente · scadenza · fonte prezzo |
+| `createAttributes` | input extra specifici del tipo aggiunti dalla modale e inviati nel payload di creazione (salvati nel JSONB `attributes`): cedola/rating per le obbligazioni; tipo di certificato/sottostante/strike/barriera/cedola per i certificati |
+| `required` | i campi non vuoti che abilitano il Salva (codice + nome in ogni profilo) |
+| `tabs` | quali tab del dettaglio renderizza la shell, in ordine: `overview/exposure/data`, senza `exposure` per i certificati |
+| `quoteChips` | quali chip 1G/1S/1M/1Y/YTD mostrare nell'header: tutti e cinque per le azioni, nessuno per obbligazioni e certificati |
+| `defaultPriceSource` / `defaultQuoteDivisor` | i default applicati al cambio tipo: `yahoo`/`1` per le azioni, `manual`/`100` per obbligazioni e certificati |
+| `codeFromIsin` | per obbligazioni/certificati: uscendo dal campo ISIN, il codice viene compilato con l'ISIN finché è vuoto |
+
+`createHint(type)` fornisce la riga di descrizione della modale una volta
+scelto il tipo (cerca il ticker per i tipi con lookup, inserisci a mano per
+obbligazioni e certificati; i tipi senza un hint proprio tengono quello delle
+azioni).
+
 ### Calcoli di valore e metriche
 
 Non esiste un modulo dedicato alle metriche: ogni pagina calcola i propri
@@ -505,7 +530,7 @@ scuro contornato di bianco).
 | `InvestmentsTable.svelte` (`lib/components/domain/`) | tabella **active/closed** condivisa (`active: ActiveBreakdown`, `closed: ClosedBreakdown`, `currency`, `title` opzionale): colonne Investito / Valore-Ricavi / Gain-Loss / % / Dividendi, righe Active e Closed, P/L firmato colorato con `pnlColorClass`, importi via `formatCurrency` | il disclosure "Dettaglio" dell'hero nella **dashboard** (valuta base, dentro un `<details>` sotto il numero hero) e la card KPI del **dettaglio portafoglio** (valuta portafoglio) |
 | `PositionTable.svelte` (`lib/components/domain/`) | tabella posizioni generica sul tipo `PositionRow` (`{assetId?, ticker, name?, qty?, cost?, value?, realized?, unrealized?, roi?, closed?, price?, priceCurrency?}`); `showCost`/`showRealized`/`showUnrealized` mostrano le colonne opzionali, `showPrice` aggiunge la colonna Price (prima di Qty, formattata con `priceCurrency`, visibile anche sulle righe chiuse), `linkAssets` collega il ticker alla pagina asset; le righe chiuse mostrano `-` su tutte le celle tranne il realizzato | la tabella Positions del **dettaglio portafoglio** |
 | `AllocationDonut.svelte` (`lib/components/domain/`) | ciambella theme-aware di quote `{name, value}[]` (pesi ricalcolati sul totale positivo); `showValue={false}` nasconde il valore nel tooltip (donut multi-valuta) | la card "Allocation by portfolio" della **dashboard** |
-| `AssetCombobox.svelte` (`lib/components/domain/`) | combobox filtrabile sugli asset già registrati (ticker/nome, max 8 righe); emette l'id dell'asset selezionato | la modale transazione. La ricerca ticker Yahoo per creare asset vive in `AssetSearchAutocomplete` |
+| `AssetCombobox.svelte` (`lib/components/domain/`) | combobox filtrabile sugli asset già registrati (ticker/nome, max 8 righe); emette l'id dell'asset selezionato | la modale transazione. La ricerca ticker Yahoo nella modale di creazione asset vive in `AssetSearchAutocomplete`, usata solo dai tipi sulla base stock |
 | `TransactionTable.svelte` (`lib/components/domain/`) | tabella transazioni (Data/Asset/Type badge/Qty/Price/Total/Azioni) con azione di modifica allineata a destra | la card Transactions del **dettaglio portafoglio**; la pagina le passa una pagina da 20 righe alla volta e mostra i pulsanti Previous/Next con l'intervallo sotto di essa |
 | `AddTransactionModal.svelte` (`lib/components/domain/`) | form di aggiunta/modifica/eliminazione transazione: combobox asset, tipo (buy/sell/dividend), quantità/prezzo o importo, data, commissioni, note; validazione inline e totale live (per buy/sell l'anteprima divide `quantità × prezzo` per il `quote_divisor` dell'asset selezionato, così un asset quotato per 100 di nominale mostra l'importo reale in denaro; per questi asset il campo prezzo si intitola "Prezzo (per 100 di nominale)", una nota muta sotto quantità/prezzo enuncia la regola (quantità = nominale, prezzo per 100) e una transazione nuova precompila il prezzo con 100 quando il campo è vuoto, mai sovrascrivendo un valore digitato né in modifica); la data è un `ui/DateInput`; gestisce chiamate API e toast. Si presenta come `ui/Modal` da `sm` in su e come `ui/Sheet` (bottom sheet) sui telefoni (store `viewport`), condividendo un'unica coppia di snippet form/piè; Elimina rimuove la riga subito e mostra un toast **undo** da 5 s invece del `ConfirmDialog` — l'undo re-INVIA il payload catturato, con nuovo id | la pagina **dettaglio portafoglio**, aperta da "Add Transaction" e dall'azione di modifica della tabella |
 | `ManualPricesCard.svelte` (`lib/components/domain/`) | **sezione prezzi manuali** (EPIC J.1): form compatto di inserimento (data + close + volume opzionale) sopra la tabella dello storico manuale con la data più recente in cima; la matita della riga precompila il form e la PUT fa upsert per data, quindi salvare la stessa data è il percorso di modifica, mentre il cestino elimina tramite il `ui/ConfirmDialog` standard; la validazione client rispecchia i guard del backend (niente date future — il `ui/DateInput` porta `max` a oggi — e close > 0) come errori inline dei campi, e i 400 del backend emergono tramite il toast di errore; possiede il trio `GET/PUT/DELETE /assets/{id}/prices/manual`, e dopo ogni scrittura riuscita ricarica la tabella e chiama la prop `refresh` (`refetchAssetData` della shell) così la fascia quote e il grafico Overview recepiscono il nuovo close | il tab **Dati** del dettaglio asset, montata solo quando il `price_source` dell'asset è `manual` o `none` |
@@ -1362,21 +1387,45 @@ Endpoint chiamati: `assetApi.list()`, `settingsApi.listCurrencies()`.
   valore dell'ultimo close con la data sotto, elimina — il cestino compare solo
   per gli asset non usati in transazioni; per quelli in uso la cella Azioni
   resta vuota, poiché l'API rifiuta la loro eliminazione).
-- **Add Asset**: campo ticker con **autocomplete** — mentre digiti (da 2
-  caratteri, debounce 350 ms) chiama `assetApi.lookup(q)`
-  (`GET /assets/lookup?q=`) e mostra un menu di suggerimenti; selezionandone
-  uno, il form viene arricchito con `assetApi.meta(ticker)`
-  (`GET /assets/meta?ticker=`), che porta anche **settore e industria** delle
-  azioni: nella modale non hanno campi, viaggiano semplicemente nel corpo
-  della `assetApi.create()`.
+- **Add Asset** (`CreateAssetModal`): form **type-first**. La modale si apre
+  con una griglia di radio-card — una per voce di `ASSET_TYPES`, icona +
+  etichetta localizzata — e null'altro: la descrizione dice che i campi
+  dipendono dalla scelta, e le card sono il selettore di tipo (il campo
+  `type` del profilo è rappresentato dalle card, mai
+  renderizzato come campo). Scelto il tipo, i campi visibili sono esattamente
+  `createFields` + `createAttributes` di quel profilo (capitolo 6), la
+  descrizione diventa l'hint di una riga del tipo da `createHint` e valgono i
+  default del profilo (`price_source`, `quote_divisor`; il divisore per 100 di
+  nominale non è modificabile in modale — se ne occupa la sezione Parametri
+  avanzati del tab Dati). Per i tipi sulla base stock il campo ticker mantiene
+  l'**autocomplete**: mentre digiti (da 2 caratteri, debounce 350 ms) chiama
+  `assetApi.lookup(q)` (`GET /assets/lookup?q=`) e mostra un menu di
+  suggerimenti; selezionandone uno, il form viene arricchito con
+  `assetApi.meta(ticker)` (`GET /assets/meta?ticker=`), che porta anche
+  **settore e industria** delle azioni: nella modale non hanno campi,
+  viaggiano semplicemente nel corpo della `assetApi.create()` — e una
+  risposta meta arrivata dopo una modifica nel frattempo al draft viene
+  scartata. Obbligazioni e certificati saltano il lookup: il campo codice è
+  testo semplice (hint: usa l'ISIN quando lo strumento non ha un ticker),
+  precompilato dall'ISIN in uscita dal campo finché è vuoto, e il profilo
+  aggiunge emittente, paese emittente (il selettore a lista canonica, valori
+  legacy liberi selezionabili) e scadenza (un `ui/DateInput`), con gli
+  attributi del payoff (cedola/rating, tipo certificato/sottostante/strike/
+  barriera/cedola) come input extra. Cambiare tipo riapplica il nuovo profilo
+  e scarta i valori dei campi che non renderizza, quindi un valore nascosto e
+  obsoleto non viene mai salvato; all'invio gli attributi vuoti non partono e
+  la scadenza scelta parte come mezzanotte UTC (o viene omessa). Il Salva
+  resta disabilitato finché il tipo non è scelto e i campi obbligatori del
+  profilo (codice + nome) sono non vuoti.
 
 ### `/assets/[id]` — Dettaglio asset (sotto-route a tab)
 
 Struttura: la pagina dettaglio è una shell condivisa
-`routes/assets/[id]/+layout.svelte` + tre tab
+`routes/assets/[id]/+layout.svelte` + tab
 deep-linkable, ciascuna una rotta propria — **Panoramica** `+page.svelte`
 (indice), **Esposizione** `exposure/+page.svelte` e **Dati**
-`data/+page.svelte`. Le tab sono URL reali, non stato locale: condivisibili
+`data/+page.svelte`; quali mostrarle, e in che ordine, lo decide il profilo
+`assetProfile` dell'asset (capitolo 6). Le tab sono URL reali, non stato locale: condivisibili
 e salvabili, il pulsante indietro funziona, e aprire direttamente
 `/assets/7/exposure` carica i dati della shell e rende attiva la
 tab Esposizione.
@@ -1432,12 +1481,18 @@ negativi che rispecchiano il `px-4 lg:px-6` / `pt-4 lg:pt-6` responsivo di `<mai
    `/assets`) — vivono solo nella zona pericolosa del tab Dati (eseguite
    da questa layout tramite il context, spinner di busy inclusi).
  - Strip quote: il blocco "Metriche quote", mostrato nell'header sempre
-   visibile — ultima chiusura in primo piano nella valuta **dell'asset**, le
-   variazioni 1G/1S/1M/1Y/YTD come chip compatti firmati (`PnlValue`) e
+   visibile — ultima chiusura in primo piano nella valuta **dell'asset**, con
+   un'etichetta muted "per 100 di nominale" quando il `quote_divisor`
+   dell'asset è > 1, le variazioni 1G/1S/1M/1Y/YTD come chip compatti firmati
+   (`PnlValue`) filtrati dai `quoteChips` del profilo (tutti e cinque per le
+   azioni, nessuno per obbligazioni e certificati) e
    la data dell'ultimo prezzo ("Aggiornato il {date}"); "Nessun dato prezzo"
    quando la quote è vuota. Un 404 in caricamento reindirizza a
    `/assets`.
- - Barra `ui/Tabs`: Panoramica / Esposizione / Dati, stato attivo
+ - Barra `ui/Tabs`: le `tabs` del profilo, nell'ordine — Panoramica /
+   Esposizione / Dati per i tipi su base stock e per le obbligazioni,
+   Panoramica / Dati per i certificati, che non hanno esposizione
+   geo/settoriale; stato attivo
    derivato dalla rotta, scroll orizzontale sul telefono; etichette delle
    tab, link indietro e i testi dei blocchi passano da `t()`
    (`asset.*`). La copy delle card non passata da `t()` resta
@@ -1449,14 +1504,27 @@ TAB **Panoramica**:
   in-place + marcatori di split); la selezione
   dell'intervallo è stato locale di questa card (prezzi e splits arrivano
   dal context, quindi il refresh di sessione e ogni backfill aggiornano il
-  grafico in place).
+  grafico in place). Le **obbligazioni** nascondono il selettore e restano su
+  MAX — con pochi prezzi manuali la finestra completa è l'unica vista
+  significativa — e un'obbligazione a prezzi manuali senza storico sostituisce
+  gli stati Yahoo-only di sync/backfill (offerta di backfill su dati parziali
+  inclusa, che non le viene mai mostrata) con lo stato vuoto "Nessun prezzo
+  registrato. Inserisci un prezzo manuale nella tab Dati" che linka al tab
+  Dati. I **certificati** non renderizzano affatto la card dello storico
+  prezzi: la loro Panoramica è detenzioni e dati principali.
 - **Dove è detenuto**: una riga per ogni
   portafoglio che attualmente detiene questo asset — nome che linka a
   `/portfolios/{id}`, quantità, costo, valore e il guadagno/perdita firmato
   + ROI nella valuta dell'asset — derivato lato client dagli `assets` per
   portafoglio di `GET /dashboard` (`portfolioApi.dashboard()`,
-  `PortfolioAssets[] → AssetPerformance[]` filtrati a questo id, posizioni
-  chiuse escluse), senza endpoint aggiuntivo. Il fetch è isolato e non
+  `PortfolioAssets[] → AssetPerformance[]` filtrati a questo id, solo
+  posizioni aperte), senza endpoint aggiuntivo. Sotto la tabella delle
+  posizioni aperte, quelle completamente rivendute di questo asset (qty 0 con
+  un risultato realizzato non nullo) hanno una loro tabella **Posizioni
+  chiuse** — link al portafoglio, badge "Chiusa" e il guadagno/perdita
+  realizzato nella valuta del portafoglio, dal migliore prima — e quando
+  esistono solo righe chiuse la tabella principale cede il passo alla riga
+  "Nessuna posizione aperta". Il fetch è isolato e non
   blocca mai la pagina: in attesa il blocco non renderizza nulla; un errore
   lo degrada a una nota muted "non disponibile"; un risultato vuoto mostra
   la riga "Non è detenuto in nessun portafoglio".
@@ -1497,8 +1565,15 @@ Overview. Per obbligazioni, certificati e depositi lo stesso form modifica
 anche emittente, paese emittente (lo stesso selettore a lista canonica,
 voce vuota inclusa) e scadenza (un `ui/DateInput` conforme alla lingua), più gli attributi JSON specifici:
 cedola/rating per le obbligazioni, tipo/sottostante/strike/barriera/cedola per
-i certificati, tasso/frequenza per i depositi. Il selettore Tipo del modale
-di creazione offre `cash` e `certificate`; i certificati usano la classe
+i certificati, tasso/frequenza per i depositi. Le obbligazioni hanno in più un
+selettore **Tipo emittente** — non specificato/sovrano/corporate/
+sovranazionale/agenzia/municipale, salvato in `attributes.issuer_type` — e
+ogni asset una casella di testo libera **Note** sotto la sezione Parametri
+avanzati (`attributes.notes`: dettagli su cedole, indicizzazione, clausole o
+fiscalità, con un hint che spiega che nessun calcolo automatico li legge);
+entrambi si salvano con lo stesso pulsante "Salva modifiche". Il modale
+di creazione offre tutti i tipi — `cash` e `certificate` inclusi — come
+radio-card (vedi la sezione `/assets`); i certificati usano la classe
 d'investimento `other` come default. Sotto il form, una sezione **Parametri
 avanzati** piegata (`<details>`, per ogni tipo di asset) ospita le impostazioni
 speciali per singolo asset: per ora la casella **Prezzo quotato per 100 di
