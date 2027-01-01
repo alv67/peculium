@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Features
+- Adding an asset asks for the type first: pick a card and the form shows only the fields that matter for it — bonds and certificates get their own form with issuer, maturity and their details, and the code is filled in from the ISIN when the instrument has no ticker
+- Bond and certificate pages keep only what's useful: no change badges in the header, bond charts show the full history without zoom buttons and tell you to add a manual price when none exists, certificates skip the price-history chart and the Exposure tab, and fully sold positions now stay visible in a separate "Closed positions" list under "Where held"
 - Bonds and other instruments whose price is quoted per 100 of nominal are entered with their real quote: turn on the new option in the asset's Advanced parameters and the app calculates the right value
 - When you record a transaction on an instrument quoted per 100 of nominal, the form tells you the price is per 100 of nominal and starts it at 100, so the amount the app calculates is right from the first entry
 - You can record prices for assets that have no automatic quote (bonds, certificates, pension funds, deposits) from the asset's Data tab: insert, edit and delete dated closing prices, and they feed chart, P/L and returns like any other price

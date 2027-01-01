@@ -221,8 +221,8 @@ exchange selector.
 - **EPIC J — new asset classes** (#113): the first half is done (J.1–J.4); the
   post-MVP remainder is on hold — deposit interest accrual (J.5 #109), bond
   metrics (J.6 #110), credit allocation (J.7 #111), pension wrappers (J.8 #112).
-- **Per-type asset form and detail pages** (#281, draft PR #282, in progress):
-  stock and bond done; certificate, cash, ETF, mutual fund, crypto and
+- **Per-type asset form and detail pages** (#281, PR #282, in progress):
+  stock, bond and certificate done; cash, ETF, mutual fund, crypto and
   commodity remaining, with UI screenshots and guide updates before closing.
 - **EPIC C — risk metrics** (#39): Sharpe, max drawdown and volatility (C.1 #22), benchmark
   regression (C.2 #23), Monte Carlo (C.3 #24) and investment strategy & rebalancing (C.4 #114).

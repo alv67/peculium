@@ -175,7 +175,7 @@ frontend/
         ├── +layout.svelte  # auth guard, AppShell, Toaster
         ├── +page.svelte    # Dashboard (/)
         ├── login/          # login + register (one page, a toggle)
-        ├── assets/         # securities list + creation (autocomplete)
+        ├── assets/         # securities list + type-first creation modal
         ├── assets/[id]/    # asset detail shell: sticky header
         │   │               #   (identity, quote chips), tabs;
         │   │               #   all data loading + context
@@ -360,6 +360,29 @@ titles of both pages, and on the asset detail (identity chip, quick fact,
 Class select); `assetTypeLabel` and `priceSourceLabel` likewise back the
 Type/Price-source surfaces of the asset detail and the create-asset modal.
 
+### `lib/assetProfile.ts`
+
+The declarative per-type UI profiles behind the create-asset modal and the
+asset detail shell. `assetProfile(type)` returns the profile for a type;
+**stock** is the baseline every other type falls back to until it gets its
+own profile (today only `bond` and `certificate` have one), so an unknown or
+not-yet-loaded type behaves exactly like a stock. Each profile declares:
+
+| Field | What it drives |
+|---|---|
+| `createFields` | the modal's fields, in render order, each with a label, a control (`ticker` autocomplete, text, currency, price-source, country, date) and an optional hint/placeholder. Stock baseline: ticker · name · ISIN · type · currency · exchange · price source. Bond/certificate: ISIN · name · code (plain text, no lookup) · type · currency · issuer · issuer country · maturity · price source |
+| `createAttributes` | per-type extra inputs the modal appends and sends in the create payload (stored in the `attributes` JSONB): coupon rate/rating for bonds; certificate type/underlying/strike/barrier/coupon rate for certificates |
+| `required` | the fields that must be non-empty before Save enables (code + name in every profile) |
+| `tabs` | which detail tabs the shell renders, in order: `overview/exposure/data`, minus `exposure` for certificates |
+| `quoteChips` | which 1D/1W/1M/1Y/YTD header chips render: all five for stocks, none for bonds and certificates |
+| `defaultPriceSource` / `defaultQuoteDivisor` | the modal defaults applied on type change: `yahoo`/`1` for stocks, `manual`/`100` for bonds and certificates |
+| `codeFromIsin` | for bonds/certificates: on ISIN blur the code field is filled with the ISIN while it is still empty |
+
+`createHint(type)` supplies the modal's one-line description once a type is
+chosen (look up the ticker for the search-backed types, enter the instrument
+by hand for bonds and certificates; types without their own hint keep the
+stock one).
+
 ### Value and metric computations
 
 There is no dedicated metrics module: each page computes its derived values
@@ -487,7 +510,7 @@ in white).
 | `InvestmentsTable.svelte` (`lib/components/domain/`) | shared **active/closed** table (`active: ActiveBreakdown`, `closed: ClosedBreakdown`, `currency`, optional `title`): columns Invested / Value-Proceeds / Gain-Loss / % / Dividends, rows Active and Closed, signed P/L colored with `pnlColorClass`, amounts via `formatCurrency` | the **dashboard** hero "Breakdown" disclosure (base currency, inside a `<details>` under the hero number) and the **portfolio detail** KPI card (portfolio currency) |
 | `PositionTable.svelte` (`lib/components/domain/`) | generic positions table over the `PositionRow` type (`{assetId?, ticker, name?, qty?, cost?, value?, realized?, unrealized?, roi?, closed?, price?, priceCurrency?}`); `showCost`/`showRealized`/`showUnrealized` toggle the optional columns, `showPrice` adds a Price column (before Qty, formatted with `priceCurrency`, shown even for closed rows), `linkAssets` links the ticker to the asset page; closed rows dash out every cell except realized | the **portfolio detail** Positions table |
 | `AllocationDonut.svelte` (`lib/components/domain/`) | theme-aware donut of `{name, value}[]` shares (weights recomputed on the positive total); `showValue={false}` hides the value in the tooltip (mixed-currency donut) | the **dashboard** "Allocation by portfolio" |
-| `AssetCombobox.svelte` (`lib/components/domain/`) | filterable combobox over the already-registered assets (ticker/name, max 8 rows); emits the selected asset id | the transaction modal. The Yahoo ticker lookup for creating assets lives in `AssetSearchAutocomplete` |
+| `AssetCombobox.svelte` (`lib/components/domain/`) | filterable combobox over the already-registered assets (ticker/name, max 8 rows); emits the selected asset id | the transaction modal. The Yahoo ticker lookup in the create-asset modal lives in `AssetSearchAutocomplete`, used by the stock-baseline types only |
 | `TransactionTable.svelte` (`lib/components/domain/`) | transactions table (Date/Asset/Type badge/Qty/Price/Total/Actions) with a right-aligned edit action | the **portfolio detail** Transactions card; the page feeds it one 20-row page at a time and renders the Previous/Next footer under it |
 | `AddTransactionModal.svelte` (`lib/components/domain/`) | add/edit/delete transaction form: asset combobox, type (buy/sell/dividend), quantity/price or amount, date, fees, notes; inline validation and a live total (for `buy`/`sell` the preview divides `quantity × price` by the selected asset's `quote_divisor`, so an asset quoted per 100 of nominal shows the real cash amount; for such assets the price field is labelled "Price (per 100 of nominal)", a muted note under quantity/price states the rule — quantity = nominal, price per 100 — and a new transaction prefills the price with 100 when the field is still empty, never over a typed value or while editing); the date is a locale-aware `ui/DateInput`; owns the API calls and toasts. It renders as the `ui/Modal` at ≥ `sm` and as a `ui/Sheet` (bottom sheet) on phones (via the `viewport` store), sharing one form/footer snippet pair; Delete removes the row immediately and shows a 5 s **undo** toast instead of a `ConfirmDialog` — the undo re-POSTs the captured payload, which yields a new id | the **portfolio detail** page, opened by "Add Transaction" and by the transaction table edit action |
 | `ManualPricesCard.svelte` (`lib/components/domain/`) | **manual prices section** (EPIC J.1): compact insert form (date + close + optional volume) over the newest-first manual history table; the row pencil prefills the form and the PUT upserts by date, so saving the same date is the edit path, while the row trash deletes through the standard `ui/ConfirmDialog`; client validation mirrors the backend guards (no future dates — the `ui/DateInput` carries `max` today — and close > 0) as inline field errors and backend 400s surface through the error toast; owns the `GET/PUT/DELETE /assets/{id}/prices/manual` trio, and after every successful write reloads the table and calls the `refresh` prop (the shell's `refetchAssetData`) so the quote strip and the Overview chart pick the new close up | the asset detail **Data tab**, mounted only when the asset's `price_source` is `manual` or `none` |
@@ -1297,20 +1320,43 @@ Called endpoints: `assetApi.list()`, `settingsApi.listCurrencies()`.
   last close value with its date beneath, delete — the trash button only
   shows for assets not used in any transaction; used ones keep an empty
   Actions cell since the API refuses their deletion).
-- **Add Asset**: ticker field with **autocomplete** — as you type (from 2
-  characters, debounced 350 ms) it calls `assetApi.lookup(q)`
+- **Add Asset** (`CreateAssetModal`): a **type-first** form. The modal opens
+  with a grid of radio cards — one per entry of `ASSET_TYPES`, icon plus
+  localized label — and nothing else: its description says the fields depend
+  on the choice, and the cards are the type selector (the profile's
+  `type` field is represented by the cards, never rendered as a field). Once
+  a type is picked, the visible fields are exactly that profile's
+  `createFields` + `createAttributes` (chapter 6), the description becomes the
+  type's one-line hint from `createHint`, and the profile defaults apply
+  (`price_source`, `quote_divisor`; the per-100-of-nominal divisor is not
+  editable in the modal — the Data tab's Advanced parameters owns it). For
+  the stock-baseline types the ticker field keeps its **autocomplete**: as
+  you type (from 2 characters, debounced 350 ms) it calls `assetApi.lookup(q)`
   (`GET /assets/lookup?q=`) and shows a suggestion dropdown; selecting one
   enriches the form with `assetApi.meta(ticker)` (`GET /assets/meta?ticker=`),
   which also brings the **sector and industry** of stocks: they get no inputs
-  in the modal, they just ride along in the `assetApi.create()` body.
+  in the modal, they just ride along in the `assetApi.create()` body — and a
+  meta answer that arrives after the draft was edited meanwhile is discarded.
+  Bonds and certificates skip the lookup: their code field is plain text
+  (hint: use the ISIN when the instrument has no ticker), prefilled from the
+  ISIN on blur while it is still empty, and their profile adds issuer, issuer
+  country (the canonical-country select, legacy free-text values kept
+  selectable) and maturity (a `ui/DateInput`), with the payoff attributes
+  (coupon/rating, certificate type/underlying/strike/barrier/coupon) as extra
+  inputs. Switching type re-applies the new profile and drops the values of
+  the fields it does not render, so a hidden stale value is never saved; on
+  submit, empty attribute fields are trimmed off and the picked maturity goes
+  out as UTC midnight (or is omitted). Save stays disabled until a type is
+  chosen and the profile's required code + name are non-empty.
 
 ### `/assets/[id]` — Asset detail (nested tab routes)
 
 Structure: the detail page is a shared shell
-`routes/assets/[id]/+layout.svelte` + three
-deep-linkable tab pages, each its own route — **Overview** `+page.svelte`
+`routes/assets/[id]/+layout.svelte` + deep-linkable tab pages, each its own
+route — **Overview** `+page.svelte`
 (index), **Exposure** `exposure/+page.svelte` and **Data**
-`data/+page.svelte`. Tabs are real URLs, not local state: shareable and
+`data/+page.svelte`; which of them the shell shows, in what order, comes from
+the asset's `assetProfile` (chapter 6). Tabs are real URLs, not local state: shareable and
 bookmarkable, the back button behaves, and opening `/assets/7/exposure`
 directly loads the shell data and renders Exposure active.
 
@@ -1362,10 +1408,15 @@ margins/padding mirroring `<main>`'s responsive `px-4 lg:px-6` / `pt-4 lg:pt-6`)
   this layout through the context, busy spinners included).
 - Quote strip: the "Metriche quote" block, shown in the
   always-visible header — headline last close in the **asset** currency,
-  the 1D/1W/1M/1Y/YTD deltas as compact signed chips (`PnlValue`), and
+  tagged with a muted "per 100 nominal" note when the asset's
+  `quote_divisor` > 1, the 1D/1W/1M/1Y/YTD deltas as compact signed chips
+  (`PnlValue`) filtered through the profile's `quoteChips` (all five for
+  stocks, none for bonds and certificates), and
   the last-price date ("Aggiornato il {date}"); "Nessun dato prezzo" when
   the quote has no data. A 404 on load redirects to `/assets`.
-- `ui/Tabs` bar: Overview / Exposure / Data, route-derived active
+- `ui/Tabs` bar: the profile's `tabs`, in order — Overview / Exposure / Data
+  for the stock-baseline types and bonds, Overview / Data for certificates,
+  which have no geo/sector exposure — route-derived active
   state, horizontally scrollable on phones; the tab labels, back link and
   block copy go through `t()` (`asset.*`). Card copy not routed through
   `t()` keeps its wording.
@@ -1376,14 +1427,25 @@ TAB **Overview**:
   (in-place zoom + split markers); the range selection
   is card-level local state of this tab (the prices and splits come from
   the context, so the session refresh and any backfill update the chart in
-  place).
+  place). **Bonds** hide the selector and stay on MAX — a handful of manual
+  prices makes the full window the only meaningful view — and a manual-price
+  bond with an empty history swaps the Yahoo-only sync/backfill states (the
+  partial-data backfill offer included, which is never shown to it) for a
+  "No price recorded. Add a manual price in the Data tab" empty state
+  linking to the Data tab. **Certificates** render no price-history card at
+  all: their Overview is the holdings and the quick facts.
 - **Where held**: one row per portfolio that
   currently holds this asset — portfolio name linking to
   `/portfolios/{id}`, quantity, cost, value and the signed gain/loss + ROI
   in the asset's own currency — derived client-side from the per-portfolio
   `assets` of `GET /dashboard` (`portfolioApi.dashboard()`,
-  `PortfolioAssets[] → AssetPerformance[]` filtered to this asset id,
-  fully-closed holdings skipped), so no additional endpoint is needed. The fetch is
+  `PortfolioAssets[] → AssetPerformance[]` filtered to this asset id, open
+  holdings only), so no additional endpoint is needed. Below the open
+  table, fully sold positions of this asset (qty 0 with a non-zero realized
+  result) keep their own **Closed positions** table — portfolio link, a
+  "Closed" badge and the realized gain/loss in the portfolio currency, best
+  first — and when only closed rows exist the open table gives way to a
+  "No open positions" line. The fetch is
   isolated and never blocks the page: while pending the block renders
   nothing; a failure degrades it to a muted "unavailable" note; an empty
   result shows the "Non è detenuto in nessun portafoglio" line.
@@ -1423,8 +1485,15 @@ certificates and cash deposits, the same form also edits issuer, issuer country
 locale-aware `ui/DateInput`), plus
 type-specific JSON attributes: coupon/rating for bonds,
 certificate type/underlying/strike/barrier/coupon for certificates, and rate/
-frequency for deposits. The create-asset Type selector offers `cash` and
-`certificate`; certificates default to the `other` investment class.
+frequency for deposits. Bonds also get an **Issuer type** select — not
+specified/sovereign/corporate/supranational/agency/municipal, stored in
+`attributes.issuer_type` — and every asset a free-text **Notes** box below
+the Advanced parameters disclosure (`attributes.notes`: coupon steps,
+indexation, clauses or tax details, with a hint that no automatic
+calculation reads them); both save with the same "Save changes" button. The
+create-asset modal offers every type — `cash` and
+`certificate` included — as radio cards (see the `/assets` section);
+certificates default to the `other` investment class.
 Below the form, a collapsed **Advanced parameters** disclosure (`<details>`,
 for every asset type) hosts the special per-asset settings: currently the
 **price quoted per 100 of nominal** checkbox, which stores `quote_divisor`

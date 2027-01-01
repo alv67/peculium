@@ -78,7 +78,7 @@ and personal finances.
 - [x] Manual price entry for non-Yahoo assets (endpoint + Data-tab UI) — **J.1 (#105)**
 - [x] Fixed-income metadata and selectable `cash`/`certificate` types — **J.2/J.3 (#106, #107)**
 - [x] Fixed-income geography and sector exposure — **J.4 (#108)**
-- [ ] Asset form and detail pages by asset type — **#281** (draft PR #282): stock and bond done, then certificate, cash, ETF, mutual fund, crypto, commodity
+- [ ] Asset form and detail pages by asset type — **#281** (PR #282): stock, bond and certificate done, then cash, ETF, mutual fund, crypto, commodity
 - [ ] Remaining **EPIC J (#113)**: deposit interest accrual (J.5 #109), bond metrics (J.6 #110), credit allocation (J.7 #111), pension wrappers (J.8 #112) — post-MVP, on hold
 
 ### Phase 3 — Multi-tenancy & family sharing
@@ -268,10 +268,9 @@ canonical country list), country, sector and industry filled from the Yahoo
 meta lookup, and the worker fix for orphaned jobs. Everything is still under
 `Unreleased` until the next version tag.
 
-**In progress**: the per-type asset form and detail pages (#281, draft PR
-#282) — stock and bond increments done; certificate, cash, ETF, mutual fund,
-crypto and commodity remaining, then UI screenshots, FRONTEND-GUIDE and release
-notes.
+**In progress**: the per-type asset form and detail pages (#281, PR #282) —
+stock, bond and certificate increments done; cash, ETF, mutual fund, crypto and
+commodity remaining, then UI screenshots and guide updates.
 
 The previous release, **v1.0.0**, was the first official release under the
 Peculium name, adding the admin area (user governance and

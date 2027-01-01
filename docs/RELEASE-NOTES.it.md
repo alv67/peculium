@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Nuove funzionalità
+- L'aggiunta di un asset chiede prima il tipo: scegli una card e il modulo mostra solo i campi che contano — obbligazioni e certificati hanno un form dedicato con emittente, scadenza e dettagli propri, e il codice viene ripreso dall'ISIN quando lo strumento non ha un ticker
+- Le pagine di obbligazioni e certificati tengono solo ciò che serve: niente badge delle variazioni in testata, il grafico delle obbligazioni mostra tutto lo storico senza pulsanti di zoom e invita ad aggiungere un prezzo manuale quando non ce n'è, i certificati saltano il grafico prezzi e la tab Esposizione, e le posizioni rivendute completamente restano visibili in un elenco a parte "Posizioni chiuse" sotto "Dove è detenuto"
 - Le obbligazioni e gli altri strumenti il cui prezzo è quotato per 100 di nominale si inseriscono con la quotazione reale: attiva la nuova opzione in Parametri avanzati dell'asset e l'app calcola il valore corretto
 - Quando registri una transazione su uno strumento quotato per 100 di nominale, il form ti dice che il prezzo è per 100 di nominale e lo propone già a 100, così l'importo che l'app calcola è subito quello giusto
 - Puoi registrare i prezzi degli asset senza quotazione automatica (obbligazioni, certificati, fondi pensione, depositi) dal tab Dati dell'asset: inserisci, modifichi ed elimini chiusure datate, che alimentano grafico, P/L e rendimenti come qualsiasi altro prezzo
