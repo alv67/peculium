@@ -275,6 +275,7 @@
     <ManualPricesCard
       assetId={ctx.id ?? ''}
       currency={ctx.currency}
+      quoteDivisor={ctx.asset.quote_divisor}
       refresh={ctx.refetchAssetData}
     />
   {/if}

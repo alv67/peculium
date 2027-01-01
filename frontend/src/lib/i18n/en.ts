@@ -1126,6 +1126,13 @@ export const en = {
     manualDateRequired: 'Date is required',
     manualDateFuture: 'The date cannot be in the future',
     manualCloseInvalid: 'Close must be greater than 0',
+    /** Per-100 assets (`quote_divisor` > 1): the value is a clean quote per
+     *  100 of nominal, not a cash amount — form label, its hint, the column
+     *  heading and the muted unit rendered after the number. */
+    manualQuoteField: 'Quote (per 100 of nominal)',
+    manualQuoteHint: 'Clean price per 100 of nominal: 100 = at par',
+    manualColQuote: 'Quote',
+    manualPer100Unit: 'per 100 of nominal',
     /** Subheading of the fixed-income fields in the Data tab's metadata form. */
     fixedIncome: 'Fixed income',
     /** Data tab "Advanced parameters" disclosure: the home of the special
