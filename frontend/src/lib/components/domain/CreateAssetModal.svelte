@@ -10,6 +10,7 @@
   import Button from '#lib/components/ui/Button.svelte'
   import Field from '#lib/components/ui/Field.svelte'
   import Input from '#lib/components/ui/Input.svelte'
+  import DateInput from '#lib/components/ui/DateInput.svelte'
   import Select from '#lib/components/ui/Select.svelte'
   import AssetSearchAutocomplete from './AssetSearchAutocomplete.svelte'
   import CurrencySelect from './CurrencySelect.svelte'
@@ -276,7 +277,7 @@
         </Field>
       {:else if field.control === 'date'}
         <Field label={t(field.label)} hint={field.hint ? t(field.hint) : undefined}>
-          <Input type="date" bind:value={form[field.key]} />
+          <DateInput bind:value={form[field.key]} />
         </Field>
       {:else}
         <Field label={t(field.label)} hint={field.hint ? t(field.hint) : undefined}>
