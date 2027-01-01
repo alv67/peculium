@@ -164,8 +164,83 @@ export function parseDateInput(text: string): string | null {
   if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) {
     return null
   }
+  return isoOf(date)
+}
+
+/** Local `Date` → ISO `YYYY-MM-DD` (zero-padded, machine-timezone safe
+ * because it reads the calendar fields back). */
+function isoOf(date: Date): string {
   const pad = (n: number, size = 2): string => String(n).padStart(size, '0')
-  return `${pad(y, 4)}-${pad(m)}-${pad(d)}`
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** Today's local calendar day as an ISO `YYYY-MM-DD` string. */
+export function todayISO(): string {
+  return isoOf(new Date())
+}
+
+/** A segment of the date, as edited by the arrow keys in `ui/DateInput`. */
+export type DateSegment = 'day' | 'month' | 'year'
+
+/**
+ * Which segment of the displayed `text` the caret at `pos` edits: the digit
+ * run containing (or just after) the caret, mapped through the locale's
+ * display order; a 4-digit first run means ISO order (year first). With no
+ * digits typed yet it returns the locale's first segment, so an empty field
+ * still steps today's day (it) or month (en).
+ */
+export function dateSegmentAt(text: string, pos: number): DateSegment {
+  const starts: number[] = []
+  const widths: number[] = []
+  const re = /\d+/g
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    starts.push(m.index)
+    widths.push(m[0].length)
+  }
+  const order: DateSegment[] =
+    widths[0] === 4
+      ? ['year', 'month', 'day']
+      : localeDayFirst()
+        ? ['day', 'month', 'year']
+        : ['month', 'day', 'year']
+  if (!starts.length) return order[0]
+  const idx = starts.findIndex((s, i) => pos <= s + (widths[i] ?? 0))
+  return order[Math.min(idx === -1 ? starts.length - 1 : idx, 2)]
+}
+
+/** The `[start, end]` caret range that selects `segment` inside a
+ * `formatDate`-formatted string (zero-padded 2-digit day/month, 4-digit
+ * year last). `shortcut:` assumes the app's it/en locales, whose Intl
+ * output always has this exact width; extend the table if a locale with a
+ * different shape is ever added. */
+export function dateSegmentRange(segment: DateSegment): [number, number] {
+  if (segment === 'year') return [6, 10]
+  const dayFirst = localeDayFirst()
+  if (segment === 'day') return dayFirst ? [0, 2] : [3, 5]
+  return dayFirst ? [3, 5] : [0, 2]
+}
+
+/**
+ * Shift one segment of an ISO date by `delta`, like the native date-field
+ * keyboard: day rolls over months and years (31 Jan +1 → 1 Feb); month
+ * wraps at year end clamping the day to the target month's length (31 Jan
+ * +1 month → 28/29 Feb); year clamps 29 Feb → 28 Feb in non-leap years.
+ * Returns the input unchanged when the result would leave years 1000–9999.
+ */
+export function shiftDateSegment(iso: string, segment: DateSegment, delta: number): string {
+  const [y = 0, m = 0, d = 0] = iso.split('-').map(Number)
+  let date: Date
+  if (segment === 'day') {
+    date = new Date(y, m - 1, d + delta)
+  } else if (segment === 'month') {
+    const ty = y + Math.floor((m - 1 + delta) / 12)
+    const tm = (((m - 1 + delta) % 12) + 12) % 12
+    date = new Date(ty, tm, Math.min(d, new Date(ty, tm + 1, 0).getDate()))
+  } else {
+    const ty = Math.min(9999, Math.max(1000, y + delta))
+    date = new Date(ty, m - 1, Math.min(d, new Date(ty, m, 0).getDate()))
+  }
+  return date.getFullYear() >= 1000 && date.getFullYear() <= 9999 ? isoOf(date) : iso
 }
 
 // ── Localized asset vocabulary (types, classes, price sources) ──────────────
