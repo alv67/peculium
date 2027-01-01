@@ -1,7 +1,16 @@
 <script lang="ts">
   import { Calendar } from 'lucide-svelte'
+  import { tick } from 'svelte'
   import { t } from '#lib/i18n/index.svelte.js'
-  import { datePlaceholder, formatDate, parseDateInput } from '#lib/format.js'
+  import {
+    datePlaceholder,
+    dateSegmentAt,
+    dateSegmentRange,
+    formatDate,
+    parseDateInput,
+    shiftDateSegment,
+    todayISO,
+  } from '#lib/format.js'
   import { cx } from './utils'
 
   /**
@@ -9,7 +18,9 @@
    * app language (`dd/mm/yyyy` in Italian, `mm/dd/yyyy` in English) while the
    * bound `value` stays an ISO `YYYY-MM-DD` string, so payloads are unchanged.
    * Typed text commits as soon as it parses; an unparsable text is left
-   * visible on blur so the user sees what they wrote. A calendar button opens
+   * visible on blur so the user sees what they wrote. Arrow keys edit the
+   * field like the native one: left/right move the caret, up/down step the
+   * day, month or year segment under it. A calendar button opens
    * the native picker through a hidden `<input type="date">` (`showPicker()`,
    * with a focus/click fallback on browsers that lack it).
    *
@@ -96,6 +107,29 @@
     commit(iso)
   }
 
+  /**
+   * Native-style segment stepping: ArrowUp/ArrowDown change only the day,
+   * month or year under the caret (locale display order), committing through
+   * the same path as typed input, then re-select that segment so repeated
+   * presses keep working on it. The base date is the parsed text, else the
+   * committed `value`, else today — so an empty or mid-edit field still
+   * steps. ArrowLeft/Right keep the plain text caret movement.
+   */
+  async function handleKeydown(e: KeyboardEvent): Promise<void> {
+    if (disabled || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+    const el = e.target as HTMLInputElement
+    const segment = dateSegmentAt(el.value, el.selectionStart ?? 0)
+    e.preventDefault()
+    const base = parseDateInput(el.value) || value || todayISO()
+    const next = shiftDateSegment(base, segment, e.key === 'ArrowUp' ? 1 : -1)
+    raw = false
+    commit(next)
+    text = formatDate(next)
+    await tick()
+    const [start, end] = dateSegmentRange(segment)
+    el.setSelectionRange(start, end)
+  }
+
   function openPicker(): void {
     const el = picker
     if (!el) return
@@ -123,6 +157,7 @@
     bind:value={text}
     oninput={handleInput}
     onblur={handleBlur}
+    onkeydown={handleKeydown}
     class={cx(
       'w-full rounded-control border bg-surface px-3 py-2 pr-9 text-sm text-foreground',
       'placeholder:text-muted-foreground focus-ring',
