@@ -38,6 +38,13 @@
   extemporaneous: they stay autonomous issues without any `epic:*` label, even
   when they touch an epic's area. Epics are driven to completion; ad-hoc items
   are tracked on their own.
+- **Improvements requested during a session**: every improvement or bug the
+  user asks for gets its own dedicated GitHub issue when it is accepted for
+  implementation, before or together with the PR (issue in English, no `triage`
+  label, `bug` / `enhancement` as fits). Close the issue only after the
+  implementation is merged **and** the user has confirmed it works; link it in
+  the PR (`Fixes #<n>`). Every user-visible change also gets its line under
+  `Unreleased` in the release notes.
 - **Keep the project docs in sync before closing a PR**: always check the
   project documents first (AGENTS.md, PLAN.md, STATUS.md, `docs/` guides en/it)
   and update them together with the code. A PR must NOT be closed until its
