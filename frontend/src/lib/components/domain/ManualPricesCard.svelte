@@ -3,7 +3,7 @@
   import { t } from '#lib/i18n/index.svelte.js'
   import { toast } from '#lib/stores/toast.svelte.js'
   import { assetApi, type ManualPrice } from '#lib/services/api.js'
-  import { formatCurrency, formatDate } from '#lib/format.js'
+  import { formatCurrency, formatDate, quoteDivisor } from '#lib/format.js'
   import { Pencil, Trash2 } from 'lucide-svelte'
   import Badge from '#lib/components/ui/Badge.svelte'
   import Button from '#lib/components/ui/Button.svelte'
@@ -36,17 +36,25 @@
    * future dates, close > 0); any backend 400 message surfaces through the
    * error toast. After every successful write the table reloads and
    * `refresh` (the shell's `refetchAssetData`) updates the quote strip and
-   * the Overview price chart, which read the same history.
+   * the Overview price chart, which read the same history. Assets quoted per
+   * 100 of nominal (`quoteDivisor(...) > 1`, mirroring the header label rule)
+   * hold quotes, not cash amounts: the form and table label the value
+   * "Quote"/"Corso" with a clean-price hint, and cells show the plain number
+   * followed by a muted per-100 unit instead of a currency symbol.
    */
   let {
     assetId,
     currency,
+    quoteDivisor: divisor,
     refresh,
   }: {
     assetId: string
     currency: string
+    quoteDivisor?: string
     refresh: () => void
   } = $props()
+
+  const per100 = $derived(quoteDivisor(divisor) > 1)
 
   // Same UTC-today recipe the transaction form uses for its date default;
   // matches the backend's (UTC) future-date guard.
@@ -161,7 +169,12 @@
         oninput={() => (errors.date = '')}
       />
     </Field>
-    <Field label={t('common.colPrice')} class="w-40" error={errors.close || undefined}>
+    <Field
+      label={per100 ? t('asset.manualQuoteField') : t('common.colPrice')}
+      hint={per100 ? t('asset.manualQuoteHint') : undefined}
+      class="w-40"
+      error={errors.close || undefined}
+    >
       <Input
         type="number"
         step="any"
@@ -196,7 +209,7 @@
         <THead>
           <Tr>
             <Th>{t('common.colDate')}</Th>
-            <Th align="right">{t('common.colPrice')}</Th>
+            <Th align="right">{per100 ? t('asset.manualColQuote') : t('common.colPrice')}</Th>
             <Th align="right">{t('asset.manualColVolume')}</Th>
             <Th align="right">{t('common.colActions')}</Th>
           </Tr>
@@ -213,7 +226,16 @@
                   </Badge>
                 {/if}
               </Td>
-              <Td align="right">{formatCurrency(p.close, currency)}</Td>
+              {#if per100}
+                <!-- Quote, not a cash amount: no currency symbol, plain
+                     number with the same locale format as formatCurrency. -->
+                <Td align="right">
+                  {Number(p.close).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  <span class="ml-1 text-xs text-muted-foreground">{t('asset.manualPer100Unit')}</span>
+                </Td>
+              {:else}
+                <Td align="right">{formatCurrency(p.close, currency)}</Td>
+              {/if}
               <Td align="right">{fromTransaction ? '—' : (p.volume ?? '—')}</Td>
               <Td align="right">
                 {#if !fromTransaction}

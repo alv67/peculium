@@ -1042,6 +1042,13 @@ export const it = {
     manualDateRequired: 'Data obbligatoria',
     manualDateFuture: 'La data non può essere futura',
     manualCloseInvalid: 'Il prezzo deve essere maggiore di 0',
+    /** Asset quotati per 100 di nominale (`quote_divisor` > 1): il valore è
+     *  un corso secco per 100 di nominale, non un importo — etichetta del
+     *  form, hint, intestazione di colonna e unità attenuata dopo il numero. */
+    manualQuoteField: 'Corso (per 100 di nominale)',
+    manualQuoteHint: 'Corso secco per 100 di nominale: 100 = alla pari',
+    manualColQuote: 'Corso',
+    manualPer100Unit: 'per 100 di nominale',
     /** Sottotitolo dei campi fixed income nel form dei metadati del tab Dati. */
     fixedIncome: 'Reddito fisso',
     /** Sezione "Parametri avanzati" del tab Dati: casa delle impostazioni
