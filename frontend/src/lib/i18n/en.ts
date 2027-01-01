@@ -1046,7 +1046,7 @@ export const en = {
     createHintCrypto: 'Look up the pair (e.g. BTC-USD) to prefill the details.',
     createHintCommodity: 'Look up the commodity ticker (e.g. GC=F) to prefill the details.',
     createHintCash: 'Enter the account details; rate and frequency are completed in the Data tab.',
-    createHintCertificate: 'Enter the certificate details; strike and barrier are completed in the Data tab.',
+    createHintCertificate: 'Enter the certificate details; strike, barrier and coupon identify it.',
     /** Header label next to a price quoted per nominal (bonds). */
     pricePerNominal: 'per 100 nominal',
     /** Overview empty state for a bond without manual prices. */

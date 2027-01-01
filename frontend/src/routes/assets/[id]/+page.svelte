@@ -57,6 +57,9 @@
   // Bonds hold a handful of manual prices: the full window is the only
   // meaningful view, so the zoom buttons are hidden and MAX is forced.
   const bond = $derived(ctx.asset?.type === 'bond')
+  // A certificate has no meaningful daily market series: its Overview keeps
+  // the facts and the holdings, without the price-history card.
+  const certificate = $derived(ctx.asset?.type === 'certificate')
   // Manual-price bonds have no Yahoo history to backfill: their empty chart
   // points at the manual-price form instead.
   const bondManual = $derived(bond && (ctx.asset?.price_source || 'yahoo') !== 'yahoo')
@@ -172,6 +175,7 @@
 {/snippet}
 
 {#if ctx.asset}
+  {#if !certificate}
   <div class="mb-6 rounded-card border-border bg-surface p-4 shadow-card">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 class="font-semibold">{t('asset.priceHistory')}</h2>
@@ -242,6 +246,7 @@
       {/if}
     {/if}
   </div>
+  {/if}
 
   <!-- "Where held" (spec §4.2 decision 5, NEW in K.4b): which of the user's
        portfolios currently hold this asset, at what qty/cost/value and with

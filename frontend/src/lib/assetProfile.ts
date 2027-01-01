@@ -90,6 +90,36 @@ const BOND: AssetProfile = {
   codeFromIsin: true,
 }
 
+/** Certificate (certificato): a structured product quoted per 100 of nominal,
+ * usually without a market feed. Its payoff fields identify it; the payoff
+ * chart itself needs calculations and is not part of the Overview. */
+const CERTIFICATE: AssetProfile = {
+  createFields: [
+    { key: 'isin', label: 'asset.factIsin', control: 'text', hint: 'common.optional' },
+    { key: 'name', label: 'chartView.colName', control: 'text', placeholder: 'chartView.colName' },
+    { key: 'ticker', label: 'asset.factCode', control: 'text', hint: 'asset.codeHint' },
+    { key: 'type', label: 'asset.factType', control: 'asset-type' },
+    { key: 'currency', label: 'asset.factCurrency', control: 'currency' },
+    { key: 'issuer', label: 'asset.factIssuer', control: 'text' },
+    { key: 'issuer_country', label: 'asset.factIssuerCountry', control: 'country' },
+    { key: 'maturity_date', label: 'asset.factMaturity', control: 'date' },
+    { key: 'price_source', label: 'asset.factPriceSource', control: 'price-source' },
+  ],
+  createAttributes: [
+    { key: 'certificate_type', label: 'asset.attrCertificateType', kind: 'text' },
+    { key: 'underlying', label: 'asset.attrUnderlying', kind: 'text' },
+    { key: 'strike', label: 'asset.attrStrike', kind: 'number' },
+    { key: 'barrier', label: 'asset.attrBarrier', kind: 'number' },
+    { key: 'coupon_rate', label: 'asset.attrCouponRate', kind: 'number' },
+  ],
+  required: ['ticker', 'name'],
+  tabs: ['overview', 'data'],
+  quoteChips: [],
+  defaultPriceSource: 'manual',
+  defaultQuoteDivisor: '100',
+  codeFromIsin: true,
+}
+
 const CREATE_HINTS: Record<string, MessageKey> = {
   stock: 'asset.lookupHint',
   etf: 'asset.createHintEtf',
@@ -106,7 +136,7 @@ export function createHint(type: string | null | undefined): MessageKey {
   return (type && CREATE_HINTS[type]) || 'asset.lookupHint'
 }
 
-const PROFILES: Partial<Record<string, AssetProfile>> = { stock: STOCK, bond: BOND }
+const PROFILES: Partial<Record<string, AssetProfile>> = { stock: STOCK, bond: BOND, certificate: CERTIFICATE }
 
 /** Profile of an asset type; unknown/loading types keep the stock baseline. */
 export function assetProfile(type: string | null | undefined): AssetProfile {
