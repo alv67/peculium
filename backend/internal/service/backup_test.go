@@ -312,6 +312,9 @@ func (r *backupTransactionRepo) MinDateByCurrency(ctx context.Context) (map[stri
 func (r *backupTransactionRepo) CountByAsset(ctx context.Context, assetID uuid.UUID) (int64, error) {
 	return 0, nil
 }
+func (r *backupTransactionRepo) CountByAssets(ctx context.Context, assetIDs []uuid.UUID) (map[uuid.UUID]int64, error) {
+	return nil, nil
+}
 func (r *backupTransactionRepo) FindByID(ctx context.Context, id uuid.UUID) (*model.Transaction, error) {
 	return nil, nil
 }

@@ -104,6 +104,9 @@ type Asset struct {
 	// never stored: the reference date of the asset's values.
 	LastClose     *decimal.Decimal `json:"last_close,omitempty"`
 	LastCloseDate *time.Time       `json:"last_close_date,omitempty"`
+	// InUse is derived, never stored: true when at least one transaction
+	// references the asset, i.e. the asset cannot be deleted.
+	InUse bool `json:"in_use,omitempty"`
 }
 
 // AssetDataStatus is the derived completeness of an asset's market data

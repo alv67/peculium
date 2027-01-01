@@ -122,6 +122,10 @@ export interface Asset {
    *  history (`GET /assets`, `GET /assets/{id}`). */
   last_close?: string
   last_close_date?: string
+  /** Derived flag (`GET /assets`, `GET /assets/{id}`): true when at least one
+   *  transaction references the asset, i.e. it cannot be deleted (the API
+   *  refuses with 409). Absent on older backends. */
+  in_use?: boolean
 }
 
 export interface AssetQuote {
