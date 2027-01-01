@@ -255,10 +255,15 @@
         {/if}
         {t('asset.backfillHistory')}
       </Button>
-      <Button variant="danger" onclick={ctx.requestDelete}>
+      <Button variant="danger" disabled={ctx.asset.in_use} onclick={ctx.requestDelete}>
         <Trash2 class="h-4 w-4" aria-hidden="true" />
         {t('asset.delete')}
       </Button>
+      {#if ctx.asset.in_use}
+        <!-- `in_use` (derived from transactions): the backend refuses the
+             delete with 409, so the button stays disabled with the reason. -->
+        <span class="text-xs text-muted-foreground">{t('asset.deleteInUseHint')}</span>
+      {/if}
     </div>
   </div>
 

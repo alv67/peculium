@@ -1287,7 +1287,9 @@ slice — sorted by contribution, exactly like the dashboard card's drill.
 Called endpoints: `assetApi.list()`, `settingsApi.listCurrencies()`.
 
 - Table of securities (ticker → detail link, name, type, currency, country,
-  last close value with its date beneath, delete).
+  last close value with its date beneath, delete — the trash button only
+  shows for assets not used in any transaction; used ones keep an empty
+  Actions cell since the API refuses their deletion).
 - **Add Asset**: ticker field with **autocomplete** — as you type (from 2
   characters, debounced 350 ms) it calls `assetApi.lookup(q)`
   (`GET /assets/lookup?q=`) and shows a suggestion dropdown; selecting one
@@ -1395,7 +1397,9 @@ prezzo** `price_source` selector), same dirty-save (`hasChanges` enables
 "Salva modifiche"; the PATCH, the shared `form` `$state` and the
 `form.isin` prefill sync all live in the layout, so unsaved edits survive
 tab switches); the **danger zone** with the asset's three shell-owned
-actions (update from Yahoo / backfill / delete); the **Manual prices**
+actions (update from Yahoo / backfill / delete — the delete button is
+disabled, with the reason beside it, for assets used in transactions, since
+the API refuses their deletion); the **Manual prices**
 section (`ManualPricesCard`, `lib/components/domain/`) — rendered only when
 the asset's `price_source` is `manual` or `none` — with its compact insert
 form (date + close + optional volume) and the newest-first history table

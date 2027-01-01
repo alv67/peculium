@@ -1066,6 +1066,10 @@ export const it = {
     /** Domanda breve del dialogo di eliminazione della lista (lo shell del
      *  dettaglio porta la `asset.deleteConfirm` più completa). */
     deleteQuestion: 'Eliminare {ticker}?',
+    /** Danger zone del tab Dati: mostrata accanto al pulsante di
+     *  eliminazione disabilitato quando l'asset è usato in transazioni
+     *  (il backend risponde 409). */
+    deleteInUseHint: 'Usato nelle transazioni: non può essere eliminato',
     loadFailed: 'Caricamento degli asset non riuscito',
     created: 'Asset creato',
     /** Titolo della card dello storico prezzi in Panoramica. */

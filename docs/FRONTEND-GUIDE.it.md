@@ -1353,7 +1353,9 @@ ordinati per contributo, esattamente come il drill della card dashboard.
 Endpoint chiamati: `assetApi.list()`, `settingsApi.listCurrencies()`.
 
 - Tabella dei titoli (ticker → link al dettaglio, nome, tipo, valuta, paese,
-  valore dell'ultimo close con la data sotto, elimina).
+  valore dell'ultimo close con la data sotto, elimina — il cestino compare solo
+  per gli asset non usati in transazioni; per quelli in uso la cella Azioni
+  resta vuota, poiché l'API rifiuta la loro eliminazione).
 - **Add Asset**: campo ticker con **autocomplete** — mentre digiti (da 2
   caratteri, debounce 350 ms) chiama `assetApi.lookup(q)`
   (`GET /assets/lookup?q=`) e mostra un menu di suggerimenti; selezionandone
@@ -1470,7 +1472,9 @@ inavvertitamente —, selettore **Fonte prezzo**
 "Salva modifiche"; il PATCH, il `form` `$state` condiviso e la sincronzza
 `form.isin` dei prefills vivono nel layout, quindi le modifiche non salvate
 sopravvivono ai cambi di tab); la **zona pericolosa** con le tre azioni
-della shell (aggiorna da Yahoo / backfill / elimina); la sezione **Manual
+della shell (aggiorna da Yahoo / backfill / elimina — il pulsante di
+eliminazione è disabilitato, con il motivo accanto, per gli asset usati in
+transazioni, poiché l'API rifiuta la loro eliminazione); la sezione **Manual
 prices** (`ManualPricesCard`, `lib/components/domain/`) — renderizzata solo
 quando il `price_source` dell'asset è `manual` o `none` — con il suo form
 compatto di inserimento (data + close + volume opzionale) e la tabella dello

@@ -469,6 +469,19 @@ func (f *fakeTransactionRepo) MinDateByCurrency(ctx context.Context) (map[string
 func (f *fakeTransactionRepo) CountByAsset(ctx context.Context, assetID uuid.UUID) (int64, error) {
 	return 0, nil
 }
+func (f *fakeTransactionRepo) CountByAssets(ctx context.Context, assetIDs []uuid.UUID) (map[uuid.UUID]int64, error) {
+	want := map[uuid.UUID]bool{}
+	for _, id := range assetIDs {
+		want[id] = true
+	}
+	counts := map[uuid.UUID]int64{}
+	for _, tx := range f.txs {
+		if want[tx.AssetID] {
+			counts[tx.AssetID]++
+		}
+	}
+	return counts, nil
+}
 func (f *fakeTransactionRepo) FindByID(ctx context.Context, id uuid.UUID) (*model.Transaction, error) {
 	return nil, nil
 }
@@ -2996,6 +3009,43 @@ func TestListAssetsDecoratesLastClose(t *testing.T) {
 	for _, a := range got {
 		if a.LastClose == nil || !a.LastClose.Equal(closePx) || a.LastCloseDate == nil || !a.LastCloseDate.Equal(last) {
 			t.Fatalf("asset %s last_close = %v/%v, want %s at %v", a.Ticker, a.LastClose, a.LastCloseDate, closePx, last)
+		}
+	}
+}
+
+// TestAssetsReportInUse covers the delete-guard flag: an asset referenced by
+// at least one transaction reports in_use, one without transactions does
+// not, on both ListAssets and GetAsset.
+func TestAssetsReportInUse(t *testing.T) {
+	usedID, freeID := uuid.New(), uuid.New()
+	used := &model.Asset{ID: usedID, Ticker: "A"}
+	free := &model.Asset{ID: freeID, Ticker: "B"}
+	txs := []model.TransactionWithAsset{{AssetID: usedID}}
+	newSvc := func(assets []*model.Asset, single *model.Asset) *Service {
+		return New(&repository.Repository{
+			Asset:       &fakeAssetRepo{assets: assets, asset: single},
+			Transaction: &fakeTransactionRepo{txs: txs},
+		}, nil, nil, nil, time.Minute, time.Hour, cache.New(nil), 0, 0, nil, nil)
+	}
+
+	got, err := newSvc([]*model.Asset{used, free}, nil).ListAssets(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got[0].InUse || got[1].InUse {
+		t.Fatalf("ListAssets in_use = %v/%v, want true/false", got[0].InUse, got[1].InUse)
+	}
+
+	for _, tc := range []struct {
+		asset *model.Asset
+		want  bool
+	}{{used, true}, {free, false}} {
+		got, err := newSvc(nil, tc.asset).GetAsset(context.Background(), tc.asset.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.InUse != tc.want {
+			t.Fatalf("GetAsset(%s) in_use = %v, want %v", tc.asset.Ticker, got.InUse, tc.want)
 		}
 	}
 }
