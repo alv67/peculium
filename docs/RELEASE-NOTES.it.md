@@ -3,19 +3,20 @@
 ## Unreleased
 
 ### Nuove funzionalità
-- I prezzi possono ora essere quotati per 100 di nominale (tipico delle obbligazioni): una casella nella nuova sezione **Parametri avanzati** del tab Dati dell'asset lo dichiara, e i totali delle transazioni sono calcolati di conseguenza
-- Gli asset non coperti da Yahoo (obbligazioni singole, certificati OTC, fondi pensione, conti deposito con fonte prezzi manuale o disattivata) accettano prezzi manuali: la scheda Dati dell'asset guadagna una sezione Prezzi manuali per inserire, modificare ed eliminare chiusure datate, che alimentano grafico, P/L e performance come qualsiasi altro prezzo
-- Puoi creare depositi e certificati d'investimento e registrare per gli asset fixed income emittente, paese, scadenza e dettagli come cedola, rating, sottostante o tasso del deposito
-- Obbligazioni, certificati e depositi contano ora nell'allocazione geografica tramite il paese emittente. Se non esiste una ripartizione per paese, il default è il 100% sul paese emittente; lasciando vuoto il campo l'asset resta escluso. L'allocazione settoriale resta solo azionaria e i grafici di dashboard e portafoglio indicano l'universo coperto da ciascun pannello
-- Il paese dell'asset può ora essere scelto nel tab Dati da una lista di paesi (o lasciato vuoto): per le azioni è l'unico dato geografico, e il tab Esposizione mostra quel paese e la sua regione
-- Nel tab Esposizione di un'azione la distribuzione geografica è di sola lettura e deriva dal paese impostato nel tab Dati — il refresh da Yahoo lo compila quando è ancora vuoto — mentre la distribuzione settoriale resta modificabile
+- Le obbligazioni e gli altri strumenti il cui prezzo è quotato per 100 di nominale si inseriscono con la quotazione reale: attiva la nuova opzione in Parametri avanzati dell'asset e l'app calcola il valore corretto
+- Puoi registrare i prezzi degli asset senza quotazione automatica (obbligazioni, certificati, fondi pensione, depositi) dal tab Dati dell'asset: inserisci, modifichi ed elimini chiusure datate, che alimentano grafico, P/L e rendimenti come qualsiasi altro prezzo
+- Puoi creare depositi e certificati d'investimento e inserire per obbligazioni, certificati e depositi emittente, paese, scadenza e dettagli come cedola, rating, sottostante o tasso del deposito
+- Anche obbligazioni, certificati e depositi compaiono nella distribuzione geografica: ciascuno è attribuito al paese emittente, e se lasci vuoto quel campo resta fuori. La distribuzione settoriale continua a considerare solo azioni e fondi, e i grafici di dashboard e portafoglio indicano quale universo coprono
+- Il paese dell'asset si sceglie dal tab Dati da una lista di paesi (o si lascia vuoto): per le azioni è l'unico dato geografico, e il tab Esposizione mostra quel paese e la sua regione
+- Nel tab Esposizione di un'azione la distribuzione geografica è di sola lettura e segue il paese impostato nel tab Dati — l'aggiornamento da Yahoo lo compila se è ancora vuoto — mentre la distribuzione settoriale resta modificabile
 - Le nuove azioni arrivano già con settore e industria compilati da Yahoo, sia quando le aggiungi sia quando ne aggiorni i dati da Yahoo
 
 ### Correzioni
-- Un aggiornamento in background interrotto da un riavvio del worker non resta più “in corso” per sempre: viene segnato come fallito e l'aggiornamento successivo può partire
-- Su telefono l'editor dell'esposizione sta nella schermata: la lista dei paesi non sborda più dalla modale e i pulsanti di prefill dell'editor settori restano visibili
-- Lasciare vuoto un peso mentre si modificano paesi, regioni o settori di un asset ora conta come zero invece di far fallire il salvataggio con un errore generico: puoi compilare solo le righe che ti servono
-- La distribuzione settoriale degli ETF importati da JustETF copre l'intero fondo: le etichette che prima mancavano nel grafico sono classificate correttamente o mostrate come quota "Other / Not Classified", e una distribuzione parziale non blocca più il salvataggio dell'esposizione
+- Un aggiornamento in background interrotto da un riavvio non resta più «in corso» per sempre: viene segnato come fallito e l'aggiornamento successivo può partire
+- Su telefono l'editor dell'esposizione sta nella schermata: la lista dei paesi non sborda più dalla finestra e i pulsanti per caricare l'esposizione restano visibili
+- Lasciare vuoto un peso mentre si modificano paesi, regioni o settori di un asset ora conta come zero invece di far fallire il salvataggio: puoi compilare solo le righe che ti servono
+- La distribuzione settoriale degli ETF importati da JustETF copre l'intero fondo: le etichette che prima mancavano nel grafico sono assegnate al settore giusto o mostrate come quota «Other / Not Classified», e una distribuzione parziale non blocca più il salvataggio
+- Quando importi un file su un portafoglio esistente, i dati importati compaiono subito e il portafoglio mantiene i suoi link: viene aggiornato al suo posto invece di essere sostituito
 
 ## v1.1.0 — 18 ott 2026
 

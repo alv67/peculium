@@ -22,6 +22,7 @@ type TransactionRepository interface {
 	FindByID(ctx context.Context, id uuid.UUID) (*model.Transaction, error)
 	Update(ctx context.Context, tx *model.Transaction) error
 	Delete(ctx context.Context, id uuid.UUID) error
+	DeleteByPortfolio(ctx context.Context, portfolioID uuid.UUID) error
 }
 
 type transactionRepo struct {
@@ -130,6 +131,11 @@ func (r *transactionRepo) Update(ctx context.Context, tx *model.Transaction) err
 
 func (r *transactionRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	_, err := r.db.Exec(ctx, `DELETE FROM transactions WHERE id = $1`, id)
+	return err
+}
+
+func (r *transactionRepo) DeleteByPortfolio(ctx context.Context, portfolioID uuid.UUID) error {
+	_, err := r.db.Exec(ctx, `DELETE FROM transactions WHERE portfolio_id = $1`, portfolioID)
 	return err
 }
 

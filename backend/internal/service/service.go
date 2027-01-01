@@ -2682,8 +2682,9 @@ func (s *Service) ExportPortfolio(ctx context.Context, portfolioID uuid.UUID, us
 // ImportPortfolio restores a portfolio from an exported document. Assets are
 // matched by ticker and created if missing. In "new" mode a fresh portfolio is
 // created with the given name (falling back to the document's). In "overwrite"
-// mode the target portfolio is deleted and recreated from the document. Both
-// paths run atomically.
+// mode the target portfolio is updated in place — its id is preserved, only
+// its transactions are replaced — so links and open views keyed on the id keep
+// working. Both paths run atomically.
 func (s *Service) ImportPortfolio(ctx context.Context, userID uuid.UUID, doc *model.PortfolioExport, mode, name string, targetID *uuid.UUID) (*model.Portfolio, error) {
 	if doc == nil {
 		return nil, ErrInvalidInput
@@ -2708,18 +2709,20 @@ func (s *Service) ImportPortfolio(ctx context.Context, userID uuid.UUID, doc *mo
 	}
 
 	var created *model.Portfolio
-	err := s.repos.WithTx(ctx, func(rx *repository.Repository) error {
+	err := s.withTx(ctx, func(rx *repository.Repository) error {
+		var target *model.Portfolio
 		if mode == "overwrite" {
-			target, err := rx.Portfolio.FindByID(ctx, *targetID)
+			p, err := rx.Portfolio.FindByID(ctx, *targetID)
 			if err != nil {
 				return err
 			}
-			if !s.canAccessPortfolio(ctx, target, userID) {
+			if !s.canAccessPortfolio(ctx, p, userID) {
 				return ErrForbidden
 			}
-			if err := rx.Portfolio.Delete(ctx, *targetID); err != nil {
+			if err := rx.Transaction.DeleteByPortfolio(ctx, *targetID); err != nil {
 				return err
 			}
+			target = p
 		}
 
 		assetByTicker := map[string]*model.Asset{}
@@ -2747,14 +2750,25 @@ func (s *Service) ImportPortfolio(ctx context.Context, userID uuid.UUID, doc *mo
 		if pname == "" {
 			pname = doc.Portfolio.Name
 		}
-		p, err := rx.Portfolio.Create(ctx, &model.Portfolio{
-			UserID:      userID,
-			Name:        pname,
-			Description: doc.Portfolio.Description,
-			Currency:    doc.Portfolio.Currency,
-		})
-		if err != nil {
-			return err
+		p := target
+		if p == nil {
+			var err error
+			p, err = rx.Portfolio.Create(ctx, &model.Portfolio{
+				UserID:      userID,
+				Name:        pname,
+				Description: doc.Portfolio.Description,
+				Currency:    doc.Portfolio.Currency,
+			})
+			if err != nil {
+				return err
+			}
+		} else {
+			p.Name = pname
+			p.Description = doc.Portfolio.Description
+			p.Currency = doc.Portfolio.Currency
+			if err := rx.Portfolio.Update(ctx, p); err != nil {
+				return err
+			}
 		}
 		created = p
 

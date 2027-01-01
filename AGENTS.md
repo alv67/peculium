@@ -61,7 +61,10 @@
   is the separate redesign specification and is exempt from this rule.
 - **Release notes** (`docs/RELEASE-NOTES.en.md` / `.it.md`): one line per
   feature/fix, written from the end user's point of view (what they see and use
-  in the app — no internal/backend details). Add the lines under an `Unreleased`
+  in the app — no internal/backend details) and in plain, everyday language: a
+  user who does not know how the app is built must understand every line on
+  first read (for example, say what now works and what stays intact, not how it
+  is implemented). Add the lines under an `Unreleased`
   section on top; only when there are pending changes. When publishing, rename
   that section to `## <version> — <date>` (do NOT leave an empty `Unreleased`).
   Sections are ordered **newest first**: the latest released version on top,

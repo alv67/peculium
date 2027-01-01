@@ -1187,7 +1187,8 @@ Endpoint chiamati: `portfolioApi.list()`, `settingsApi.listCurrencies()`.
 - **Import**: input file nascosto → analizza un documento di export JSON
   (richiede `version === 1`), mostra un'anteprima (nome/valuta/numero di
   transazioni/range date) e importa in modalità **"new"** (con un nome scelto)
-  o **"overwrite"** (su un portafoglio esistente); dopo un import riuscito
+  o **"overwrite"** (che aggiorna il portafoglio esistente in place,
+  conservandone l'id); dopo un import riuscito
   accoda `assetApi.sync()` e, quando il job termina, chiama `markDataSynced()`
   così lo storico degli asset importati compare senza attendere il prossimo
   avvio.
@@ -1224,8 +1225,10 @@ from?, to? })`, `transactionApi.create` (undo), `assetApi.list`; il refresh
 prezzi di sessione dello shell è osservato via `priceRefresh.revision` e al
 termine questa pagina rifà il fetch di summary e bucket di performance; l'header
 aggiunge `portfolioApi.exportDoc`,
-`.delete` (menu ⋯) e riusa `ImportPortfolioModal` (import → refill completo
-della shell, transazioni riportate alla prima pagina).
+`.delete` (menu ⋯) e riusa `ImportPortfolioModal`: un import in modalità
+**"overwrite"** aggiorna *questo* portafoglio in place (refill completo
+della shell, transazioni riportate alla prima pagina, stesso id) e un
+import come **"nuovo"** porta al portafoglio appena creato.
 
 L'header sticky della shell (impilato a `top-[var(--app-header-h)]`, con margini/padding
 negativi che rispecchiano il `px-4 lg:px-6` / `pt-4 lg:pt-6` responsivo di `<main>`):

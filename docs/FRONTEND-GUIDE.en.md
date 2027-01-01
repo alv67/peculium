@@ -1132,7 +1132,8 @@ Called endpoints: `portfolioApi.list()`, `settingsApi.listCurrencies()`.
 - **Import**: hidden file input → parses a JSON export document (requires
   `version === 1`), previews its name/currency/transaction count/date range,
   and imports it in mode **"new"** (with a chosen name) or **"overwrite"**
-  (over an existing portfolio); after a successful import it queues
+  (which updates the existing portfolio in place, keeping its id); after a
+  successful import it queues
   `assetApi.sync()` and, when the job finishes, calls `markDataSynced()` so the
   imported assets' history appears without waiting for the next app load.
 - **Export** lives on the detail page (in its `⋯` header menu, below).
@@ -1165,8 +1166,10 @@ from?, to? })`, `transactionApi.create` (undo), `assetApi.list`; the shell's
 session price refresh is watched via `priceRefresh.revision`, and on completion
 this page refetches the summary plus the performance buckets; the header adds
 `portfolioApi.exportDoc`,
-`.delete` (⋯ menu) and reuses `ImportPortfolioModal` (import → full shell
-reload, transactions reset to the first page).
+`.delete` (⋯ menu) and reuses `ImportPortfolioModal`: an **"overwrite"**
+import updates this portfolio in place (full shell reload, transactions
+reset to the first page, same id) and a **"new"** import navigates to the
+freshly created portfolio.
 
 The sticky shell header (stacked at `top-[var(--app-header-h)]`, its negative
 margins/padding mirroring `<main>`'s responsive `px-4 lg:px-6` / `pt-4 lg:pt-6`):
