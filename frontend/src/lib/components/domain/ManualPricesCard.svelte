@@ -3,10 +3,11 @@
   import { t } from '#lib/i18n/index.svelte.js'
   import { toast } from '#lib/stores/toast.svelte.js'
   import { assetApi, type ManualPrice } from '#lib/services/api.js'
-  import { formatCurrency } from '#lib/format.js'
+  import { formatCurrency, formatDate } from '#lib/format.js'
   import { Pencil, Trash2 } from 'lucide-svelte'
   import Button from '#lib/components/ui/Button.svelte'
   import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte'
+  import DateInput from '#lib/components/ui/DateInput.svelte'
   import Field from '#lib/components/ui/Field.svelte'
   import Input from '#lib/components/ui/Input.svelte'
   import Table from '#lib/components/ui/Table.svelte'
@@ -148,8 +149,7 @@
 
   <div class="mb-4 flex flex-wrap items-end gap-3">
     <Field label={t('common.colDate')} class="w-40" error={errors.date || undefined}>
-      <Input
-        type="date"
+      <DateInput
         max={today}
         bind:value={form.date}
         error={errors.date || undefined}
@@ -199,7 +199,7 @@
         <TBody>
           {#each prices as p (p.date)}
             <Tr>
-              <Td>{new Date(p.date).toLocaleDateString()}</Td>
+              <Td>{formatDate(p.date)}</Td>
               <Td align="right">{formatCurrency(p.close, currency)}</Td>
               <Td align="right">{p.volume ?? '—'}</Td>
               <Td align="right">

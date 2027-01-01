@@ -358,6 +358,9 @@ cartella `utils/` o `metrics/` — vedi sotto):
 | `formatPercent(value)` | `toFixed(2) + '%'`, es. `12,34%`. Accetta `number` o `string` |
 | `formatSignedPercent(value)` | come `formatPercent` ma aggiunge un `+` esplicito sui valori positivi, es. `+3,42%` / `-1,20%`. Usato nei tooltip del grafico Performance (sia il `return` di periodo sia il `twr` cumulato sono percentuali in cui il segno veicola il significato). Accetta `number` o `string` |
 | `quoteDivisor(value)` | converte la stringa decimale `quote_divisor` di un asset nel numero effettivo (`"100"` → 100 quando il prezzo è quotato per 100 di nominale, tipico delle obbligazioni); valori assenti o malformati ricadono su 1. Unica sede di ogni conversione di visualizzazione per divisore |
+| `formatDate(value)` | mostra una data (stringa ISO, numero epoch o `Date`) nella **lingua dell'app**: `gg/mm/aaaa` in italiano, `mm/dd/yyyy` in inglese (l'ordine lo decide Intl, zeri riempiti); le date ISO mantengono il giorno del calendario in ogni fuso orario. Valori invalidi/vuoti restituiscono `''`; reattiva, si aggiorna al cambio di lingua. Usata da ogni cella data di sola lettura e dagli assi/tooltip dei grafici |
+| `parseDateInput(text)` | interpreta una data digitata nel formato di visualizzazione della lingua attiva (separatori `/`, `.` o `-`, anche come sequenza continua di 8 cifre) o ISO `aaaa-mm-dd`, restituendo la stringa ISO; `null` per date invalide o inesistenti (31/02, mese 13, spazzatura, vuoto) |
+| `datePlaceholder()` / `formatMonth(date)` | il placeholder dell'input conforme alla forma della data della lingua (`gg/mm/aaaa` / `mm/dd/yyyy`) e l'etichetta breve mese+anno degli assi mensili dei grafici (`giu 2025` / `Jun 2025`), entrambi nella lingua dell'app |
 | `ASSET_TYPES` / `ASSET_CLASSES` | elenchi di valori (sola lettura) offerti dai selettori Tipo/Classe: `stock, etf, bond, mutual_fund, crypto, commodity` / `equity, bond, commodity, currency, crypto, real_estate, mixed, other` |
 | `assetTypeLabel(type)` / `assetClassLabel(cls)` / `priceSourceLabel(source)` | etichette localizzate dei valori grezzi del backend, risolte con `t()` dell'i18n così seguono la lingua dell'interfaccia (tipi `asset.typeStock` … `asset.typeCash`, classi `asset.classEquity` … `asset.classOther`, fonti `asset.priceSourceYahoo` / `priceSourceManual` / `priceSourceNone`); i valori fuori tabella ripiegano sulla stringa grezza; reattive: si aggiornano al cambio di lingua |
 
@@ -504,13 +507,15 @@ scuro contornato di bianco).
 | `AllocationDonut.svelte` (`lib/components/domain/`) | ciambella theme-aware di quote `{name, value}[]` (pesi ricalcolati sul totale positivo); `showValue={false}` nasconde il valore nel tooltip (donut multi-valuta) | la card "Allocation by portfolio" della **dashboard** |
 | `AssetCombobox.svelte` (`lib/components/domain/`) | combobox filtrabile sugli asset già registrati (ticker/nome, max 8 righe); emette l'id dell'asset selezionato | la modale transazione. La ricerca ticker Yahoo per creare asset vive in `AssetSearchAutocomplete` |
 | `TransactionTable.svelte` (`lib/components/domain/`) | tabella transazioni (Data/Asset/Type badge/Qty/Price/Total/Azioni) con azione di modifica allineata a destra | la card Transactions del **dettaglio portafoglio**; la pagina le passa una pagina da 20 righe alla volta e mostra i pulsanti Previous/Next con l'intervallo sotto di essa |
-| `AddTransactionModal.svelte` (`lib/components/domain/`) | form di aggiunta/modifica/eliminazione transazione: combobox asset, tipo (buy/sell/dividend), quantità/prezzo o importo, data, commissioni, note; validazione inline e totale live (per buy/sell l'anteprima divide `quantità × prezzo` per il `quote_divisor` dell'asset selezionato, così un asset quotato per 100 di nominale mostra l'importo reale in denaro); gestisce chiamate API e toast. Si presenta come `ui/Modal` da `sm` in su e come `ui/Sheet` (bottom sheet) sui telefoni (store `viewport`), condividendo un'unica coppia di snippet form/piè; Elimina rimuove la riga subito e mostra un toast **undo** da 5 s invece del `ConfirmDialog` — l'undo re-INVIA il payload catturato, con nuovo id | la pagina **dettaglio portafoglio**, aperta da "Add Transaction" e dall'azione di modifica della tabella |
-| `ManualPricesCard.svelte` (`lib/components/domain/`) | **sezione prezzi manuali** (EPIC J.1): form compatto di inserimento (data + close + volume opzionale) sopra la tabella dello storico manuale con la data più recente in cima; la matita della riga precompila il form e la PUT fa upsert per data, quindi salvare la stessa data è il percorso di modifica, mentre il cestino elimina tramite il `ui/ConfirmDialog` standard; la validazione client rispecchia i guard del backend (niente date future — il campo data porta `max` a oggi — e close > 0) come errori inline dei campi, e i 400 del backend emergono tramite il toast di errore; possiede il trio `GET/PUT/DELETE /assets/{id}/prices/manual`, e dopo ogni scrittura riuscita ricarica la tabella e chiama la prop `refresh` (`refetchAssetData` della shell) così la fascia quote e il grafico Overview recepiscono il nuovo close | il tab **Dati** del dettaglio asset, montata solo quando il `price_source` dell'asset è `manual` o `none` |
+| `AddTransactionModal.svelte` (`lib/components/domain/`) | form di aggiunta/modifica/eliminazione transazione: combobox asset, tipo (buy/sell/dividend), quantità/prezzo o importo, data, commissioni, note; validazione inline e totale live (per buy/sell l'anteprima divide `quantità × prezzo` per il `quote_divisor` dell'asset selezionato, così un asset quotato per 100 di nominale mostra l'importo reale in denaro; per questi asset il campo prezzo si intitola "Prezzo (per 100 di nominale)", una nota muta sotto quantità/prezzo enuncia la regola (quantità = nominale, prezzo per 100) e una transazione nuova precompila il prezzo con 100 quando il campo è vuoto, mai sovrascrivendo un valore digitato né in modifica); la data è un `ui/DateInput`; gestisce chiamate API e toast. Si presenta come `ui/Modal` da `sm` in su e come `ui/Sheet` (bottom sheet) sui telefoni (store `viewport`), condividendo un'unica coppia di snippet form/piè; Elimina rimuove la riga subito e mostra un toast **undo** da 5 s invece del `ConfirmDialog` — l'undo re-INVIA il payload catturato, con nuovo id | la pagina **dettaglio portafoglio**, aperta da "Add Transaction" e dall'azione di modifica della tabella |
+| `ManualPricesCard.svelte` (`lib/components/domain/`) | **sezione prezzi manuali** (EPIC J.1): form compatto di inserimento (data + close + volume opzionale) sopra la tabella dello storico manuale con la data più recente in cima; la matita della riga precompila il form e la PUT fa upsert per data, quindi salvare la stessa data è il percorso di modifica, mentre il cestino elimina tramite il `ui/ConfirmDialog` standard; la validazione client rispecchia i guard del backend (niente date future — il `ui/DateInput` porta `max` a oggi — e close > 0) come errori inline dei campi, e i 400 del backend emergono tramite il toast di errore; possiede il trio `GET/PUT/DELETE /assets/{id}/prices/manual`, e dopo ogni scrittura riuscita ricarica la tabella e chiama la prop `refresh` (`refetchAssetData` della shell) così la fascia quote e il grafico Overview recepiscono il nuovo close | il tab **Dati** del dettaglio asset, montata solo quando il `price_source` dell'asset è `manual` o `none` |
 | `SettingsTabs.svelte` (`lib/components/domain/`) | barra di tab basata su link per le subroute delle Impostazioni (Profilo / Password / Preferenze / Valute / Backup e ripristino), tab attivo marcato con `aria-current="page"`; il contenitore delle pill `max-w-full flex-wrap` mantiene tutte e cinque le tab raggiungibili a larghezza telefono | tutte e cinque le pagine **Settings** |
+| `DateInput.svelte` (`lib/components/ui/`) | **campo data conforme alla lingua**: input di testo (stessa ricetta visiva e stessa gestione `error` di `ui/Input`) che mostra la data nella lingua dell'app (`gg/mm/aaaa` / `mm/dd/yyyy`, placeholder incluso), scrive sulla prop `$bindable` **ISO** `value` non appena il testo digitato è parseato da `parseDateInput`, ri-formatta il valore valido al blur e lascia visibile il testo invalido; un pulsante calendario apre il picker nativo tramite un `<input type="date">` nascosto (`showPicker()` con fallback focus/click; le opzionali `min`/`max` limitano il picker). Il valore resta sempre una stringa ISO | il campo data del modale transazioni, il form di inserimento dei prezzi manuali, i filtri `Dal`/`Al` dell'attività e la scadenza dell'asset |
 | `ChartTableToggle.svelte` (`lib/components/ui/`) | disclosure segmentata **Grafico ⇄ Tabella** condivisa: wrapper sottile di `SegmentedControl` legato allo stato `view` interno (`'chart' \| 'table'`, `$bindable`) del grafico che lo ospita, con etichette `Chart`/`Table` da `chartView.*`; il nome accessibile della tablist interpola il titolo proprio del grafico, se ce l'ha (`chartView.ariaNamed`, altrimenti il generico `chartView.aria`) | incorporato da `ExposureBarChart`, `ClassDonut`, `ExposurePie`, `PerformanceChart`, `CapitalChart` e `AllocationDonut` (vedi la nota "Vedi come tabella" qui sotto); i chiamanti lo nascondono con `showTableToggle={false}` dove sotto al grafico è già presente un elenco delle stesse righe |
 
 I tooltip formattano i valori monetari con `formatCurrency` (capitolo 6), le
-date con `new Date(...).toLocaleDateString()`.
+date con `formatDate`: ogni data a schermo segue la lingua dell'app, non
+quella del browser.
 
 #### Il toggle "Vedi come tabella"
 
@@ -712,7 +717,8 @@ Poiché i valori sono terne HSL composte con
 
 I componenti riusabili vivono in `src/lib/components/ui/`: `Button` (varianti
 primary/secondary/outline/ghost/danger/link, dimensioni, loading), `Input`,
-`Textarea`, `Select`, `Field`, `Card` (+ `CardHeader`/`CardContent`), `Badge`,
+`DateInput` (il campo data conforme alla lingua, vedi la tabella componenti
+qui sotto), `Textarea`, `Select`, `Field`, `Card` (+ `CardHeader`/`CardContent`), `Badge`,
 `Modal`, `ConfirmDialog`, `Spinner`, `Skeleton`, `EmptyState`, le primitive
 `Table` (`Table`/`THead`/`TBody`/`Tr`/`Th`/`Td`), `SegmentedControl`,
 `Switch` (un toggle `role="switch"`: il booleano resta del chiamante via la
@@ -1293,8 +1299,8 @@ della pagina health admin — ricarica solo le transazioni, mai l'intera
 pagina. **Filtri**: la riga di filtri sopra la
 tabella — `ui/PeriodChips` per il tipo (Tutte / Acquisto / Vendita /
 Dividendo / Split / Commissione), un `ui/Select` sugli asset registrati nel
-portafoglio (da `summary.holdings`, incluse le posizioni chiuse) e input
-nativi `Dal`/`Al` per l'intervallo di date — è **stato dell'URL**: la query
+portafoglio (da `summary.holdings`, incluse le posizioni chiuse) e campi
+`Dal`/`Al` `ui/DateInput` conformi alla lingua per l'intervallo di date — è **stato dell'URL**: la query
 è l'unica fonte di verità, il layout la interpreta (`tx-filters.ts`) e ogni
 fetch delle transazioni la rispetta, quindi `total` ed etichetta intervallo
 sono il conteggio *filtrato*. Cambiare filtro (`ctx.setTxFilters` →
@@ -1483,13 +1489,13 @@ nella valuta dell'asset, volume); ogni riga porta una matita che precompila
 il form per il percorso di modifica (la PUT fa upsert per data, quindi
 salvare la stessa data la sovrascrive) e un cestino che elimina tramite il
 `ConfirmDialog` standard; la validazione client rispecchia i guard del
-backend (niente date future — il campo data porta anche `max` a oggi — e
+backend (niente date future — il `ui/DateInput` porta anche `max` a oggi — e
 close > 0) come errori inline dei campi, i 400 del backend emergono tramite
 il toast di errore, e dopo ogni scrittura riuscita la tabella si ricarica
 più `refetchAssetData` della shell aggiorna la fascia quote e il grafico
 Overview. Per obbligazioni, certificati e depositi lo stesso form modifica
 anche emittente, paese emittente (lo stesso selettore a lista canonica,
-voce vuota inclusa) e scadenza, più gli attributi JSON specifici:
+voce vuota inclusa) e scadenza (un `ui/DateInput` conforme alla lingua), più gli attributi JSON specifici:
 cedola/rating per le obbligazioni, tipo/sottostante/strike/barriera/cedola per
 i certificati, tasso/frequenza per i depositi. Il selettore Tipo del modale
 di creazione offre `cash` e `certificate`; i certificati usano la classe

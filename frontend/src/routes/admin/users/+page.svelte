@@ -3,6 +3,7 @@
   import { toast } from '#lib/stores/toast.svelte.js'
   import { auth } from '#lib/stores/auth.svelte.js'
   import { adminApi, errorStatus, type AdminUser } from '#lib/services/api.js'
+  import { formatDate } from '#lib/format.js'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.js'
   import AdminGate from '#lib/components/domain/AdminGate.svelte'
   import Badge from '#lib/components/ui/Badge.svelte'
@@ -194,11 +195,6 @@
       resetting = false
     }
   }
-
-  function formatDate(iso: string): string {
-    const date = new Date(iso)
-    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString()
-  }
 </script>
 
 {#snippet retryAction()}
@@ -256,7 +252,7 @@
                     <Badge variant={ROLES[user.role]?.variant ?? 'neutral'}>{roleLabel(user.role)}</Badge>
                   </Td>
                   <Td><Badge variant={STATUSES[user.status]?.variant ?? 'neutral'}>{statusLabel(user.status)}</Badge></Td>
-                  <Td class="whitespace-nowrap text-muted-foreground">{formatDate(user.created_at)}</Td>
+                  <Td class="whitespace-nowrap text-muted-foreground">{formatDate(user.created_at) || '—'}</Td>
                   <Td>
                     <div class="flex items-center gap-1">
                       <!-- Change-role select first: the current role also shows as a

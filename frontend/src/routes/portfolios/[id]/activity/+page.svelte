@@ -1,8 +1,8 @@
 <script lang="ts">
   import TransactionTable from '#lib/components/domain/TransactionTable.svelte'
   import Button from '#lib/components/ui/Button.svelte'
+  import DateInput from '#lib/components/ui/DateInput.svelte'
   import EmptyState from '#lib/components/ui/EmptyState.svelte'
-  import Input from '#lib/components/ui/Input.svelte'
   import PeriodChips from '#lib/components/ui/PeriodChips.svelte'
   import Select from '#lib/components/ui/Select.svelte'
   import { t } from '#lib/i18n/index.svelte.js'
@@ -108,22 +108,20 @@
     </label>
     <label class="flex items-center gap-2 text-sm text-muted-foreground">
       {t('activity.from')}
-      <Input
-        type="date"
+      <DateInput
         class="w-40"
         value={filters.from ?? ''}
         max={filters.to ?? undefined}
-        onchange={(e) => patchFilters({ from: e.currentTarget.value || undefined })}
+        onchange={(iso) => patchFilters({ from: iso || undefined })}
       />
     </label>
     <label class="flex items-center gap-2 text-sm text-muted-foreground">
       {t('activity.to')}
-      <Input
-        type="date"
+      <DateInput
         class="w-40"
         value={filters.to ?? ''}
         min={filters.from ?? undefined}
-        onchange={(e) => patchFilters({ to: e.currentTarget.value || undefined })}
+        onchange={(iso) => patchFilters({ to: iso || undefined })}
       />
     </label>
     {#if hasFilters}

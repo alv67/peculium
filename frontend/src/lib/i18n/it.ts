@@ -23,6 +23,8 @@ export const it = {
     /** Intestazioni di colonna condivise dalle tabelle posizioni e transazioni. */
     colAsset: 'Asset',
     colDate: 'Data',
+    /** Etichetta accessibile del pulsante calendario di `ui/DateInput`. */
+    pickDate: 'Scegli una data',
     colType: 'Tipo',
     colQty: 'Qtà',
     colPrice: 'Prezzo',
@@ -910,6 +912,10 @@ export const it = {
     amountRequired: "L'importo deve essere maggiore di 0",
     quantityRequired: 'La quantità deve essere maggiore di 0',
     priceRequired: 'Il prezzo deve essere maggiore o uguale a 0',
+    /** Obbligazioni ecc. quotate per 100 di nominale: etichetta del campo
+     *  prezzo e regola mostrata sotto quantità/prezzo nel form. */
+    pricePer100: 'Prezzo (per 100 di nominale)',
+    per100Hint: 'Quantità = nominale · prezzo per 100 di nominale',
   },
   asset: {
     tabsLabel: 'Sezioni dettaglio asset',

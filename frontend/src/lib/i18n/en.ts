@@ -28,6 +28,8 @@ export const en = {
     /** Column headers shared by the positions and transactions tables. */
     colAsset: 'Asset',
     colDate: 'Date',
+    /** Accessible label of the `ui/DateInput` calendar button. */
+    pickDate: 'Pick a date',
     colType: 'Type',
     colQty: 'Qty',
     colPrice: 'Price',
@@ -981,6 +983,10 @@ export const en = {
     amountRequired: 'Amount must be greater than 0',
     quantityRequired: 'Quantity must be greater than 0',
     priceRequired: 'Price must be 0 or greater',
+    /** Bonds & co. quoted per 100 of nominal: label of the price field and
+     *  the rule shown under quantity/price in the form. */
+    pricePer100: 'Price (per 100 of nominal)',
+    per100Hint: 'Quantity = nominal · price per 100 of nominal',
   },
   /**
    * Asset-detail shell (EPIC K.4b, spec §6.3): sticky-header chrome, the

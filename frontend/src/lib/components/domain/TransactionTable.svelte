@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Pencil } from 'lucide-svelte'
   import { t } from '#lib/i18n/index.svelte.js'
-  import { formatCurrency, quoteDivisor } from '#lib/format.js'
+  import { formatCurrency, formatDate, quoteDivisor } from '#lib/format.js'
   import type { Transaction } from '#lib/services/api.js'
   import Table from '#lib/components/ui/Table.svelte'
   import THead from '#lib/components/ui/THead.svelte'
@@ -77,7 +77,7 @@
     <TBody>
       {#each transactions as tx (tx.id)}
         <Tr>
-          <Td>{new Date(tx.date).toLocaleDateString()}</Td>
+          <Td>{formatDate(tx.date)}</Td>
           <Td>
             <span class="font-medium">{tx.asset_ticker}</span>
             <span class="ml-1 text-xs text-muted-foreground">{tx.asset_name}</span>
