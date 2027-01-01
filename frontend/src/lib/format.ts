@@ -1,4 +1,4 @@
-import { t, type MessageKey } from '#lib/i18n/index.svelte.js'
+import { locale, t, type MessageKey } from '#lib/i18n/index.svelte.js'
 
 const currencySymbols: Record<string, string> = {
   USD: '$',
@@ -66,6 +66,106 @@ export function formatDuration(ms?: number | null): string {
 export function quoteDivisor(value?: string | null): number {
   const d = Number(value)
   return Number.isFinite(d) && d > 0 ? d : 1
+}
+
+// ── Locale-aware dates ──────────────────────────────────────────────────────
+// Dates display and are typed in the *app* language (`it` → dd/mm/yyyy,
+// `en` → mm/dd/yyyy), never the browser's. The stored/transport form is
+// always ISO `YYYY-MM-DD`.
+
+/** Coerce any accepted input to a local `Date`. ISO date strings (with or
+ *  without a trailing time) are split manually so the calendar day the user
+ *  stored is the one displayed, whatever the machine timezone. */
+function toDate(value: string | number | Date | null | undefined): Date | null {
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value === 'number') return new Date(value)
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+/** Display a date in the active app locale: `dd/mm/yyyy` for Italian,
+ *  `mm/dd/yyyy` for English (Intl decides the order, zero-padded). Reads the
+ *  reactive locale, so callers re-render on language changes. Invalid or
+ *  empty values render the empty string. */
+export function formatDate(value: string | number | Date | null | undefined): string {
+  const date = toDate(value)
+  if (!date) return ''
+  return new Intl.DateTimeFormat(locale.current, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
+}
+
+/** Short month + year label in the app locale ("Jun 2025" / "giu 2025"),
+ *  used by the monthly chart axes. */
+export function formatMonth(date: Date): string {
+  return date.toLocaleDateString(locale.current, { month: 'short', year: 'numeric' })
+}
+
+/** Text-input placeholder matching `formatDate`'s shape per locale. */
+export function datePlaceholder(): string {
+  return locale.current === 'it' ? 'gg/mm/aaaa' : 'mm/dd/yyyy'
+}
+
+/** Cached "day comes first" lookup of the active locale's display order. */
+let dayFirstCache: [string, boolean] | null = null
+function localeDayFirst(): boolean {
+  if (dayFirstCache && dayFirstCache[0] === locale.current) return dayFirstCache[1]
+  const parts = new Intl.DateTimeFormat(locale.current, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(2000, 0, 1))
+  const first = parts.find((p) => p.type === 'day' || p.type === 'month')
+  const dayFirst = first?.type === 'day'
+  dayFirstCache = [locale.current, dayFirst]
+  return dayFirst
+}
+
+/**
+ * Parse a typed date in the active locale's display format (`dd/mm/yyyy` /
+ * `mm/dd/yyyy`, separators `/`, `.` or `-`), or ISO `yyyy-mm-dd` (a
+ * 4-digit year first means ISO, last means the locale's display order),
+ * accepting 1- or 2-digit day/month. A bare 8-digit run (mobile numeric
+ * keyboards lack the separator) reads as the locale order in fixed 2-2-4
+ * widths. Returns the ISO string, or `null` for invalid or non-existent
+ * dates (31/02, month 13, garbage, empty).
+ */
+export function parseDateInput(text: string): string | null {
+  const groups = (text ?? '').trim().split(/\D+/).filter(Boolean)
+  let y: number, m: number, d: number
+  if (groups.length === 1 && /^\d{8}$/.test(groups[0])) {
+    const s = groups[0]
+    const a = Number(s.slice(0, 2))
+    const b = Number(s.slice(2, 4))
+    const dayFirst = localeDayFirst()
+    d = dayFirst ? a : b
+    m = dayFirst ? b : a
+    y = Number(s.slice(4))
+  } else if (groups.length !== 3 || !groups.every((g) => /^\d+$/.test(g))) {
+    return null
+  } else if (groups[0].length === 4) {
+    ;[y, m, d] = groups.map(Number)
+  } else if (groups[2].length === 4) {
+    const [a, b] = groups.map(Number)
+    const dayFirst = localeDayFirst()
+    d = dayFirst ? a : b
+    m = dayFirst ? b : a
+    y = Number(groups[2])
+  } else {
+    return null
+  }
+  if (!Number.isInteger(y) || y < 1000 || y > 9999) return null
+  const date = new Date(y, m - 1, d)
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) {
+    return null
+  }
+  const pad = (n: number, size = 2): string => String(n).padStart(size, '0')
+  return `${pad(y, 4)}-${pad(m)}-${pad(d)}`
 }
 
 // ── Localized asset vocabulary (types, classes, price sources) ──────────────

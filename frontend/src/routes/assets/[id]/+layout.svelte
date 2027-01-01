@@ -25,6 +25,7 @@
 
   import {
     formatCurrency,
+    formatDate,
     assetTypeLabel,
     assetClassLabel,
     priceSourceLabel
@@ -1004,7 +1005,7 @@
           </span>
         {/each}
         <span class="text-xs text-muted-foreground">
-          {t('asset.dataAsOf', { date: new Date(quote.last_date).toLocaleDateString() })}
+          {t('asset.dataAsOf', { date: formatDate(quote.last_date) })}
         </span>
       </div>
     {:else if quote}

@@ -7,6 +7,7 @@
   import Modal from '#lib/components/ui/Modal.svelte'
   import Sheet from '#lib/components/ui/Sheet.svelte'
   import Button from '#lib/components/ui/Button.svelte'
+  import DateInput from '#lib/components/ui/DateInput.svelte'
   import Field from '#lib/components/ui/Field.svelte'
   import Input from '#lib/components/ui/Input.svelte'
   import Select from '#lib/components/ui/Select.svelte'
@@ -109,6 +110,8 @@
   const divisor = $derived(
     quoteDivisor(assets.find((a) => a.id === form.asset_id)?.quote_divisor),
   )
+  /** Per-100 instruments say so on the price field (#337). */
+  const priceLabel = $derived(divisor !== 1 ? t('tx.pricePer100') : t('common.colPrice'))
   const total = $derived(
     isDividend
       ? Number(dividendAmount)
@@ -148,6 +151,15 @@
   // The combobox selection is the "input" for the asset field.
   $effect(() => {
     if (form.asset_id && errors.asset) errors.asset = ''
+  })
+
+  // A new transaction on a per-100 instrument starts at par (price 100) —
+  // only into an empty field, never over a typed value, and never while
+  // editing (the stored price is the prefill).
+  $effect(() => {
+    if (!editing && form.asset_id && divisor !== 1 && toStr(form.price) === '') {
+      form.price = '100'
+    }
   })
 
   function validate(): ErrorBag {
@@ -324,20 +336,22 @@
           oninput={() => (errors.quantity = '')}
         />
       </Field>
-      <Field label={t('common.colPrice')} error={errors.price || undefined}>
+      <Field label={priceLabel} error={errors.price || undefined}>
         <Input
           type="number"
           step="0.01"
-          placeholder={t('common.colPrice')}
+          placeholder={priceLabel}
           bind:value={form.price}
           error={errors.price || undefined}
           oninput={() => (errors.price = '')}
         />
       </Field>
+      {#if divisor !== 1}
+        <p class="-mt-1 text-xs text-muted-foreground sm:col-span-2">{t('tx.per100Hint')}</p>
+      {/if}
     {/if}
     <Field label={t('common.colDate')} error={errors.date || undefined}>
-      <Input
-        type="date"
+      <DateInput
         bind:value={form.date}
         error={errors.date || undefined}
         oninput={() => (errors.date = '')}

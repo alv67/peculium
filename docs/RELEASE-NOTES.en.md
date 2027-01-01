@@ -4,6 +4,7 @@
 
 ### Features
 - Bonds and other instruments whose price is quoted per 100 of nominal are entered with their real quote: turn on the new option in the asset's Advanced parameters and the app calculates the right value
+- When you record a transaction on an instrument quoted per 100 of nominal, the form tells you the price is per 100 of nominal and starts it at 100, so the amount the app calculates is right from the first entry
 - You can record prices for assets that have no automatic quote (bonds, certificates, pension funds, deposits) from the asset's Data tab: insert, edit and delete dated closing prices, and they feed chart, P/L and returns like any other price
 - You can add cash deposits and investment certificates, and enter issuer, issuer country, maturity and details such as coupon, rating, underlying or deposit rate for bonds, certificates and deposits
 - Bonds, certificates and deposits also appear in the geographic allocation: each one counts for its issuer country, and leaving that field empty leaves it out. The sector allocation still only considers stocks and funds, and the dashboard and portfolio charts show which assets each chart covers
@@ -13,6 +14,7 @@
 - Assets already used in a portfolio no longer offer a delete action: the trash button is gone from the Assets list, and the delete button in the asset's Data tab is disabled with a short note explaining why
 
 ### Fixes
+- Date fields now follow the app's language instead of the browser's: in Italian dates show and are typed as day/month/year, in English as month/day/year; the calendar button still picks one for you
 - A background update interrupted by a restart no longer stays “in progress” forever: it is marked as failed and the next update can start
 - On phones the exposure editor fits the screen: the country list no longer overflows the dialog and the buttons that load the exposure stay visible
 - Leaving a weight empty while editing an asset's countries, regions or sectors is now treated as zero instead of failing the save, so you only need to fill the rows that apply

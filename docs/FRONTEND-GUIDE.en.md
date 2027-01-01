@@ -344,6 +344,9 @@ The single formatting module, shared by all pages (there is no `utils/` or
 | `formatPercent(value)` | `toFixed(2) + '%'`, e.g. `12.34%`. Accepts `number` or `string` |
 | `formatSignedPercent(value)` | like `formatPercent` but forces an explicit `+` on positive values, e.g. `+3.42%` / `-1.20%`. Used by the Performance chart tooltip (both the per-bucket `return` and the cumulative `twr` are percentages where the sign carries the meaning). Accepts `number` or `string` |
 | `quoteDivisor(value)` | parses an asset's `quote_divisor` decimal string into the effective number (`"100"` → 100 when the price is quoted per 100 of nominal, typical for bonds); missing or malformed values fall back to 1. The single home of every display conversion by the divisor |
+| `formatDate(value)` | displays a date (ISO string, epoch number or `Date`) in the **app locale** — `dd/mm/yyyy` in Italian, `mm/dd/yyyy` in English (Intl decides the order, zero-padded); ISO dates keep their calendar day in any machine timezone. Invalid/empty values render `''`; reactive — re-renders when the locale changes. Used by every read-only date cell and by the chart tooltips/axes |
+| `parseDateInput(text)` | parses a typed date in the active locale's display format (separators `/`, `.` or `-`, also as a bare 8-digit run) or ISO `yyyy-mm-dd` into the ISO string; returns `null` for invalid or non-existent dates (31/02, month 13, garbage, empty) |
+| `datePlaceholder()` / `formatMonth(date)` | the input placeholder matching the locale's date shape (`gg/mm/aaaa` / `mm/dd/yyyy`) and the short month+year label of the monthly chart axes (`giu 2025` / `Jun 2025`), both in the app locale |
 | `ASSET_TYPES` / `ASSET_CLASSES` | read-only value lists offered by the Type / Class selects: `stock, etf, bond, mutual_fund, crypto, commodity` / `equity, bond, commodity, currency, crypto, real_estate, mixed, other` |
 | `assetTypeLabel(type)` / `assetClassLabel(cls)` / `priceSourceLabel(source)` | localized labels for the raw backend values, resolved through the i18n `t()` so they follow the interface language (asset types `asset.typeStock` … `asset.typeCash`, classes `asset.classEquity` … `asset.classOther`, sources `asset.priceSourceYahoo` / `priceSourceManual` / `priceSourceNone`); values outside the tables fall back to the raw string; reactive — they re-render when the locale changes |
 
@@ -484,13 +487,15 @@ in white).
 | `AllocationDonut.svelte` (`lib/components/domain/`) | theme-aware donut of `{name, value}[]` shares (weights recomputed on the positive total); `showValue={false}` hides the value in the tooltip (mixed-currency donut) | the **dashboard** "Allocation by portfolio" |
 | `AssetCombobox.svelte` (`lib/components/domain/`) | filterable combobox over the already-registered assets (ticker/name, max 8 rows); emits the selected asset id | the transaction modal. The Yahoo ticker lookup for creating assets lives in `AssetSearchAutocomplete` |
 | `TransactionTable.svelte` (`lib/components/domain/`) | transactions table (Date/Asset/Type badge/Qty/Price/Total/Actions) with a right-aligned edit action | the **portfolio detail** Transactions card; the page feeds it one 20-row page at a time and renders the Previous/Next footer under it |
-| `AddTransactionModal.svelte` (`lib/components/domain/`) | add/edit/delete transaction form: asset combobox, type (buy/sell/dividend), quantity/price or amount, date, fees, notes; inline validation and a live total (for `buy`/`sell` the preview divides `quantity × price` by the selected asset's `quote_divisor`, so an asset quoted per 100 of nominal shows the real cash amount); owns the API calls and toasts. It renders as the `ui/Modal` at ≥ `sm` and as a `ui/Sheet` (bottom sheet) on phones (via the `viewport` store), sharing one form/footer snippet pair; Delete removes the row immediately and shows a 5 s **undo** toast instead of a `ConfirmDialog` — the undo re-POSTs the captured payload, which yields a new id | the **portfolio detail** page, opened by "Add Transaction" and by the transaction table edit action |
-| `ManualPricesCard.svelte` (`lib/components/domain/`) | **manual prices section** (EPIC J.1): compact insert form (date + close + optional volume) over the newest-first manual history table; the row pencil prefills the form and the PUT upserts by date, so saving the same date is the edit path, while the row trash deletes through the standard `ui/ConfirmDialog`; client validation mirrors the backend guards (no future dates — the date input carries `max` today — and close > 0) as inline field errors and backend 400s surface through the error toast; owns the `GET/PUT/DELETE /assets/{id}/prices/manual` trio, and after every successful write reloads the table and calls the `refresh` prop (the shell's `refetchAssetData`) so the quote strip and the Overview chart pick the new close up | the asset detail **Data tab**, mounted only when the asset's `price_source` is `manual` or `none` |
+| `AddTransactionModal.svelte` (`lib/components/domain/`) | add/edit/delete transaction form: asset combobox, type (buy/sell/dividend), quantity/price or amount, date, fees, notes; inline validation and a live total (for `buy`/`sell` the preview divides `quantity × price` by the selected asset's `quote_divisor`, so an asset quoted per 100 of nominal shows the real cash amount; for such assets the price field is labelled "Price (per 100 of nominal)", a muted note under quantity/price states the rule — quantity = nominal, price per 100 — and a new transaction prefills the price with 100 when the field is still empty, never over a typed value or while editing); the date is a locale-aware `ui/DateInput`; owns the API calls and toasts. It renders as the `ui/Modal` at ≥ `sm` and as a `ui/Sheet` (bottom sheet) on phones (via the `viewport` store), sharing one form/footer snippet pair; Delete removes the row immediately and shows a 5 s **undo** toast instead of a `ConfirmDialog` — the undo re-POSTs the captured payload, which yields a new id | the **portfolio detail** page, opened by "Add Transaction" and by the transaction table edit action |
+| `ManualPricesCard.svelte` (`lib/components/domain/`) | **manual prices section** (EPIC J.1): compact insert form (date + close + optional volume) over the newest-first manual history table; the row pencil prefills the form and the PUT upserts by date, so saving the same date is the edit path, while the row trash deletes through the standard `ui/ConfirmDialog`; client validation mirrors the backend guards (no future dates — the `ui/DateInput` carries `max` today — and close > 0) as inline field errors and backend 400s surface through the error toast; owns the `GET/PUT/DELETE /assets/{id}/prices/manual` trio, and after every successful write reloads the table and calls the `refresh` prop (the shell's `refetchAssetData`) so the quote strip and the Overview chart pick the new close up | the asset detail **Data tab**, mounted only when the asset's `price_source` is `manual` or `none` |
 | `SettingsTabs.svelte` (`lib/components/domain/`) | link-based tab bar for the Settings subroutes (Profile / Password / Preferences / Currencies / Backup & restore), active tab marked with `aria-current="page"`; the pill container is `max-w-full flex-wrap` so all five tabs stay reachable at phone widths | all five **Settings** pages |
+| `DateInput.svelte` (`lib/components/ui/`) | **locale-aware date field**: a text input (same visual recipe and `error` handling as `ui/Input`) that shows the date in the app locale (`gg/mm/aaaa` / `mm/dd/yyyy`, placeholder included), commits the bound `$bindable` **ISO** `value` as soon as the typed text parses via `parseDateInput`, re-formats a valid value on blur and leaves invalid text visible; a calendar button opens the native `<input type="date">` picker through a hidden partner input (`showPicker()` with a focus/click fallback; optional `min`/`max` bound the picker). Payloads never change: the value is an ISO string | the date field of the transaction modal, the manual-price insert form, the activity `From`/`To` filters and the asset maturity date |
 | `ChartTableToggle.svelte` (`lib/components/ui/`) | shared **Chart ⇄ Table** segmented disclosure: a thin wrapper over `SegmentedControl` bound to the owning chart's internal `view` state (`'chart' \| 'table'`, `$bindable`), labeled `Chart`/`Table` through `chartView.*`; the tablist accessible name interpolates the chart's own heading when it has one (`chartView.ariaNamed`, generic `chartView.aria` otherwise) | embedded by `ExposureBarChart`, `ClassDonut`, `ExposurePie`, `PerformanceChart`, `CapitalChart` and `AllocationDonut` (see the "View as table" note below); callers hide it with `showTableToggle={false}` where a list of the same rows already sits directly under the chart |
 
 Tooltips format monetary values with `formatCurrency` (chapter 6), dates with
-`new Date(...).toLocaleDateString()`.
+`formatDate` — so every date on screen follows the app language, not the
+browser's.
 
 #### The "View as table" toggle
 
@@ -676,6 +681,7 @@ through `hsl(var(--token) / <alpha-value>)`, opacity modifiers work
 
 Reusable components live in `src/lib/components/ui/`: `Button` (variants
 primary/secondary/outline/ghost/danger/link, sizes, loading), `Input`,
+`DateInput` (the locale-aware date field, see the component table below),
 `Textarea`, `Select`, `Field`, `Card` (+ `CardHeader`/`CardContent`), `Badge`,
 `Modal`, `ConfirmDialog`, `Spinner`, `Skeleton`, `EmptyState`, the `Table`
 primitives (`Table`/`THead`/`TBody`/`Tr`/`Th`/`Td`), `SegmentedControl`,
@@ -1230,7 +1236,7 @@ the admin health page — only refetches the transactions, never the whole
 portfolio. **Filters**: the filter row above the
 table — `ui/PeriodChips` for the type (All / Buy / Sell / Dividend / Split /
 Fee), a `ui/Select` over the portfolio's registered assets (from
-`summary.holdings`, closed included) and native `From`/`To` date inputs — is
+`summary.holdings`, closed included) and locale-aware `ui/DateInput` `From`/`To` fields — is
 **URL state**: the query is the single source of truth, the layout parses it
 (`tx-filters.ts`) and every transaction fetch honours it, so `total` and the
 range label are the *filtered* count. Changing a filter (`ctx.setTxFilters`
@@ -1406,12 +1412,13 @@ form (date + close + optional volume) and the newest-first history table
 carrying a pencil that prefills the form for the edit path (the PUT upserts
 by date, so saving the same date overwrites) and a trash that deletes
 through the standard `ConfirmDialog`; client validation mirrors the backend
-guards (no future dates — the date input also carries `max` today — and
+guards (no future dates — the `ui/DateInput` also carries `max` today — and
 close > 0) as inline field errors, backend 400s surface through the error
 toast, and after every successful write the table reloads plus the shell's
 `refetchAssetData` refreshes the quote strip and the Overview chart. For bonds,
 certificates and cash deposits, the same form also edits issuer, issuer country
-(the same canonical-list select, empty option included) and maturity, plus
+(the same canonical-list select, empty option included) and maturity (a
+locale-aware `ui/DateInput`), plus
 type-specific JSON attributes: coupon/rating for bonds,
 certificate type/underlying/strike/barrier/coupon for certificates, and rate/
 frequency for deposits. The create-asset Type selector offers `cash` and

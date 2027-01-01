@@ -4,6 +4,7 @@
 
 ### Nuove funzionalità
 - Le obbligazioni e gli altri strumenti il cui prezzo è quotato per 100 di nominale si inseriscono con la quotazione reale: attiva la nuova opzione in Parametri avanzati dell'asset e l'app calcola il valore corretto
+- Quando registri una transazione su uno strumento quotato per 100 di nominale, il form ti dice che il prezzo è per 100 di nominale e lo propone già a 100, così l'importo che l'app calcola è subito quello giusto
 - Puoi registrare i prezzi degli asset senza quotazione automatica (obbligazioni, certificati, fondi pensione, depositi) dal tab Dati dell'asset: inserisci, modifichi ed elimini chiusure datate, che alimentano grafico, P/L e rendimenti come qualsiasi altro prezzo
 - Puoi creare depositi e certificati d'investimento e inserire per obbligazioni, certificati e depositi emittente, paese, scadenza e dettagli come cedola, rating, sottostante o tasso del deposito
 - Anche obbligazioni, certificati e depositi compaiono nella distribuzione geografica: ciascuno è attribuito al paese emittente, e se lasci vuoto quel campo resta fuori. La distribuzione settoriale continua a considerare solo azioni e fondi, e i grafici di dashboard e portafoglio indicano quale universo coprono
@@ -13,6 +14,7 @@
 - Gli asset già usati in un portafoglio non offrono più l'eliminazione: il cestino scompare dalla lista degli asset e il pulsante di eliminazione nel tab Dati dell'asset è disabilitato, con una breve nota che spiega il motivo
 
 ### Correzioni
+- I campi data seguono ora la lingua dell'app e non quella del browser: in italiano le date si vedono e si scrivono nel formato giorno/mese/anno, in inglese mese/giorno/anno; il pulsante con il calendario le sceglie sempre al volo
 - Un aggiornamento in background interrotto da un riavvio non resta più «in corso» per sempre: viene segnato come fallito e l'aggiornamento successivo può partire
 - Su telefono l'editor dell'esposizione sta nella schermata: la lista dei paesi non sborda più dalla finestra e i pulsanti per caricare l'esposizione restano visibili
 - Lasciare vuoto un peso mentre si modificano paesi, regioni o settori di un asset ora conta come zero invece di far fallire il salvataggio: puoi compilare solo le righe che ti servono
