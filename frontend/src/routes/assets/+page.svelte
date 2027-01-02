@@ -4,7 +4,7 @@
   import { toast } from '#lib/stores/toast.svelte.js'
   import { t } from '#lib/i18n/index.svelte.js'
   import { assetApi, settingsApi, type Asset, type Currency } from '#lib/services/api.js'
-  import { formatCurrency, formatDate } from '#lib/format.js'
+  import { formatCurrency, formatDate, quoteDivisor } from '#lib/format.js'
   import { Plus, Trash2 } from 'lucide-svelte'
   import Badge from '#lib/components/ui/Badge.svelte'
   import Button from '#lib/components/ui/Button.svelte'
@@ -43,6 +43,13 @@
 
   async function reloadAssets(): Promise<void> {
     assets = await assetApi.list()
+  }
+
+  // Fixed-income instruments count for their issuer country (their own
+  // `country` field is unused); everything else uses the asset's country.
+  function assetCountry(a: Asset): string {
+    const fixedIncome = a.type === 'bond' || a.type === 'certificate' || a.type === 'cash'
+    return (fixedIncome ? a.issuer_country : a.country) || '-'
   }
 
   function requestDeleteAsset(id: string, ticker: string): void {
@@ -101,10 +108,16 @@
               <Td class="text-muted-foreground">{a.name}</Td>
               <Td><Badge>{a.type}</Badge></Td>
               <Td>{a.currency}</Td>
-              <Td>{a.country || '-'}</Td>
+              <Td>{assetCountry(a)}</Td>
               <Td align="right">
                 {#if a.last_close}
-                  <span class="font-semibold">{formatCurrency(a.last_close, a.currency)}</span>
+                  <span class="font-semibold">
+                    {#if quoteDivisor(a.quote_divisor) > 1}
+                      {Number(a.last_close).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {:else}
+                      {formatCurrency(a.last_close, a.currency)}
+                    {/if}
+                  </span>
                   {#if a.last_close_date}
                     <span class="block text-xs font-normal text-muted-foreground">
                       {formatDate(a.last_close_date)}
