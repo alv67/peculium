@@ -5,7 +5,7 @@
   import { t } from '#lib/i18n/index.svelte.js'
   import { assetApi, settingsApi, type Asset, type Currency } from '#lib/services/api.js'
   import { formatCurrency, formatDate, quoteDivisor } from '#lib/format.js'
-  import { isCanonicalExchange } from '#lib/exchanges.js'
+  import { exchangeName, isCanonicalExchange } from '#lib/exchanges.js'
   import { Plus, Trash2 } from 'lucide-svelte'
   import Badge from '#lib/components/ui/Badge.svelte'
   import Button from '#lib/components/ui/Button.svelte'
@@ -111,12 +111,13 @@
               <Td><Badge>{a.type}</Badge></Td>
               <Td>{a.currency}</Td>
               <Td>{assetCountry(a)}</Td>
-              <!-- Codes outside the curated MIC list (legacy/Yahoo) are
-                   flagged, never blocked: the field stays free text. -->
+              <!-- Official MIC codes get the full exchange name as tooltip;
+                   codes outside the curated list (legacy/Yahoo) are flagged,
+                   never blocked: the field stays free text. -->
               {#if a.exchange && !isCanonicalExchange(a.exchange)}
                 <Td class="font-medium text-negative" title={t('asset.exchangeUnofficial')}>{a.exchange}</Td>
               {:else}
-                <Td>{a.exchange || '—'}</Td>
+                <Td title={exchangeName(a.exchange ?? '')}>{a.exchange || '—'}</Td>
               {/if}
               <Td align="right">
                 {#if a.last_close}
