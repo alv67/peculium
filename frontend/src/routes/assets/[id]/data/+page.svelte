@@ -9,6 +9,7 @@
   import Spinner from '#lib/components/ui/Spinner.svelte'
   import Select from '#lib/components/ui/Select.svelte'
   import ManualPricesCard from '#lib/components/domain/ManualPricesCard.svelte'
+  import ExchangeInput from '#lib/components/domain/ExchangeInput.svelte'
   import Textarea from '#lib/components/ui/Textarea.svelte'
   import { getAssetPage } from '../context'
 
@@ -117,12 +118,7 @@
       </div>
       <div>
         <label for="asset-exchange" class="mb-1 block text-xs font-medium text-muted-foreground">{t('asset.factExchange')}</label>
-        <input
-          id="asset-exchange"
-          type="text"
-          bind:value={ctx.form.exchange}
-          class="w-full rounded-control border border-input px-3 py-2 text-sm"
-        />
+        <ExchangeInput id="asset-exchange" bind:value={ctx.form.exchange} />
       </div>
       <div>
         <label for="asset-class" class="mb-1 block text-xs font-medium text-muted-foreground">{t('asset.factClass')}</label>

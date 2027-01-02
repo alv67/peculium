@@ -7,14 +7,14 @@ export type CreateFieldKey =
 
 /** How the create modal renders a field. */
 export type FieldControl =
-  | 'ticker' | 'text' | 'asset-type' | 'currency' | 'price-source' | 'country' | 'date'
+  | 'ticker' | 'text' | 'asset-type' | 'currency' | 'exchange' | 'price-source' | 'country' | 'date'
 
 export interface FieldSpec {
   key: CreateFieldKey
   label: MessageKey
   control: FieldControl
   hint?: MessageKey
-  /** Placeholder message; only `name` and `exchange` show one today. */
+  /** Placeholder message; only `name` shows one today. */
   placeholder?: MessageKey
 }
 
@@ -54,7 +54,7 @@ const STOCK: AssetProfile = {
     { key: 'isin', label: 'asset.factIsin', control: 'text', hint: 'common.optional' },
     { key: 'type', label: 'asset.factType', control: 'asset-type' },
     { key: 'currency', label: 'asset.factCurrency', control: 'currency' },
-    { key: 'exchange', label: 'asset.factExchange', control: 'text', placeholder: 'asset.factExchange' },
+    { key: 'exchange', label: 'asset.factExchange', control: 'exchange' },
     { key: 'price_source', label: 'asset.factPriceSource', control: 'price-source' },
   ],
   required: ['ticker', 'name'],

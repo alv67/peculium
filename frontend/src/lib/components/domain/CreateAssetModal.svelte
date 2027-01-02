@@ -14,6 +14,7 @@
   import Select from '#lib/components/ui/Select.svelte'
   import AssetSearchAutocomplete from './AssetSearchAutocomplete.svelte'
   import CurrencySelect from './CurrencySelect.svelte'
+  import ExchangeInput from './ExchangeInput.svelte'
 
   /** Asset creation dialog (EPIC E.3): owns the form, the API call and the
    * toast; the rendered fields come from the per-type `assetProfile`. */
@@ -252,6 +253,10 @@
       {:else if field.control === 'currency'}
         <Field label={t(field.label)} hint={field.hint ? t(field.hint) : undefined}>
           <CurrencySelect bind:value={form.currency} {currencies} />
+        </Field>
+      {:else if field.control === 'exchange'}
+        <Field label={t(field.label)} hint={field.hint ? t(field.hint) : undefined}>
+          <ExchangeInput bind:value={form.exchange} />
         </Field>
       {:else if field.control === 'price-source'}
         <Field label={t(field.label)} hint={field.hint ? t(field.hint) : undefined}>
