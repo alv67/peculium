@@ -171,8 +171,7 @@
     </Field>
     <Field
       label={per100 ? t('asset.manualQuoteField') : t('common.colPrice')}
-      hint={per100 ? t('asset.manualQuoteHint') : undefined}
-      class="w-40"
+      class={per100 ? 'w-56' : 'w-40'}
       error={errors.close || undefined}
     >
       <Input
@@ -198,6 +197,11 @@
       {/if}
     </div>
   </div>
+  <!-- The per-100 hint sits under the whole row so every field keeps the
+       same height and the inputs stay aligned. -->
+  {#if per100}
+    <p class="-mt-2 mb-4 text-xs text-muted-foreground">{t('asset.manualQuoteHint')}</p>
+  {/if}
 
   {#if loading}
     <p class="text-sm text-muted-foreground">{t('common.loading')}</p>
