@@ -1,14 +1,16 @@
 <script lang="ts">
-  import { EXCHANGES } from '#lib/exchanges.js'
+  import { EXCHANGE_SUGGESTIONS, type ExchangeSuggestion } from '#lib/exchanges.js'
   import Input from '#lib/components/ui/Input.svelte'
   import { cx } from '#lib/components/ui/utils.js'
 
   /**
-   * Free-text exchange input with the curated ISO 10383 MIC list as a custom
-   * suggestion dropdown (rows show `{code} — {name}`, picking submits the
-   * code): a native `<datalist>` renders only in some browsers, this one works
-   * everywhere, embedded webviews included. The choice is guided, not forced —
-   * any legacy or other code stays typeable and savable.
+   * Free-text exchange input with a custom suggestion dropdown over the
+   * curated ISO 10383 MIC list and its Yahoo/legacy aliases (rows show
+   * `{code} — {name}`, aliases show the target MIC; picking always submits
+   * the canonical code): a native `<datalist>` renders only in some browsers,
+   * this one works everywhere, embedded webviews included. The choice is
+   * guided, not forced — any other free value stays typeable and savable, and
+   * is never rewritten without an explicit pick.
    */
   let {
     value = $bindable(''),
@@ -26,11 +28,13 @@
   const filter = $derived(value.trim().toLowerCase())
   const visible = $derived(
     filter
-      ? EXCHANGES.filter(
-          (ex) =>
-            ex.code.toLowerCase().includes(filter) || ex.name.toLowerCase().includes(filter),
+      ? EXCHANGE_SUGGESTIONS.filter(
+          (s) =>
+            s.code.toLowerCase().includes(filter) ||
+            s.target.toLowerCase().includes(filter) ||
+            s.name.toLowerCase().includes(filter),
         )
-      : EXCHANGES,
+      : EXCHANGE_SUGGESTIONS,
   )
 
   function handleBlur(event: FocusEvent): void {
@@ -40,11 +44,12 @@
     open = false
   }
 
-  function pick(code: string): void {
+  function pick(suggestion: ExchangeSuggestion): void {
     // mousedown (blur-safe, also on browsers that don't focus buttons on
     // click) and click (keyboard) can both fire for one mouse press; pick is
-    // idempotent and the list is gone after the first call.
-    value = code
+    // idempotent and the list is gone after the first call. Aliases write
+    // their canonical MIC (typing MIL, picking it saves XMIL).
+    value = suggestion.target
     open = false
   }
 
@@ -70,18 +75,20 @@
     <div
       class="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-card border border-border bg-surface shadow-raised"
     >
-      {#each visible as ex (ex.code)}
+      {#each visible as s (s.code)}
         <button
           type="button"
-          onmousedown={() => pick(ex.code)}
-          onclick={() => pick(ex.code)}
+          onmousedown={() => pick(s)}
+          onclick={() => pick(s)}
           class={cx(
             'flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted',
-            ex.code === value && 'bg-muted',
+            s.code === value && 'bg-muted',
           )}
         >
-          <span class="font-medium">{ex.code}</span>
-          <span class="flex-1 truncate text-muted-foreground">{ex.name}</span>
+          <span class="font-medium">{s.code}</span>
+          <span class="flex-1 truncate text-muted-foreground">
+            {s.code === s.target ? s.name : `${s.target} — ${s.name}`}
+          </span>
         </button>
       {/each}
     </div>
