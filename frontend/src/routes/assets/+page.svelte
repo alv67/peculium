@@ -92,6 +92,7 @@
             <Th>{t('asset.factType')}</Th>
             <Th>{t('asset.factCurrency')}</Th>
             <Th>{t('asset.colCountry')}</Th>
+            <Th>{t('asset.colExchange')}</Th>
             <Th align="right">{t('asset.colLastClose')}</Th>
             <Th align="right">{t('common.colActions')}</Th>
           </Tr>
@@ -109,6 +110,7 @@
               <Td><Badge>{a.type}</Badge></Td>
               <Td>{a.currency}</Td>
               <Td>{assetCountry(a)}</Td>
+              <Td>{a.exchange || '—'}</Td>
               <Td align="right">
                 {#if a.last_close}
                   <span class="font-semibold">

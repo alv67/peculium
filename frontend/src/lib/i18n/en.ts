@@ -1155,6 +1155,8 @@ export const en = {
     tickerPlaceholder: 'Ticker (e.g. AAPL)',
     noResultsFound: 'No results found',
     colCountry: 'Country',
+    /** Exchange column of the assets list. */
+    colExchange: 'Exchange',
     /** Last-close column of the assets list (value with its date beneath). */
     colLastClose: 'Last close',
     /** Accessible name of the row trash button ({ticker} verbatim). */

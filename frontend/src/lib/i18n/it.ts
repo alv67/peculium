@@ -1072,6 +1072,8 @@ export const it = {
     tickerPlaceholder: 'Ticker (es. AAPL)',
     noResultsFound: 'Nessun risultato trovato',
     colCountry: 'Paese',
+    /** Colonna della borsa di quotazione nella lista asset. */
+    colExchange: 'Borsa',
     /** Colonna dell'ultimo close nella lista asset (valore con la data sotto). */
     colLastClose: 'Ultimo close',
     /** Nome accessibile del pulsante di eliminazione della riga
