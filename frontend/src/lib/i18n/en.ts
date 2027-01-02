@@ -1085,6 +1085,9 @@ export const en = {
     priceSourceNone: 'No price',
     /** Empty option of the Data-tab country selects (asset and issuer). */
     countryNone: 'No country',
+    /** Tooltip on an Assets-list exchange code that is not in the curated
+     *  official MIC list (legacy or Yahoo label). */
+    exchangeUnofficial: 'Code not in the list of official exchanges',
     /** Asset-type labels (identity chips, quick facts, Type selects). */
     typeStock: 'Stock',
     typeEtf: 'ETF',

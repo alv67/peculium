@@ -972,7 +972,7 @@ export const it = {
     factType: 'Tipo',
     factClass: 'Classe',
     factCurrency: 'Valuta',
-    factExchange: 'Mercato',
+    factExchange: 'Borsa',
     factPriceSource: 'Fonte prezzo',
     /** Metadati fixed income (EPIC J.2): i campi del tab Dati mostrati per
      *  obbligazioni, certificati e depositi, con i relativi dati principali. */
@@ -1003,6 +1003,9 @@ export const it = {
     priceSourceNone: 'Nessun prezzo',
     /** Opzione vuota dei selettori paese nel tab Dati (asset ed emittente). */
     countryNone: 'Nessun paese',
+    /** Tooltip nel listino asset per un codice borsa non presente nella lista
+     *  MIC ufficiale curata (legacy o etichetta Yahoo). */
+    exchangeUnofficial: "Sigla non presente nell'elenco ufficiale",
     /** Etichette dei tipi asset (chip d'identità, dati principali, selettori
      *  Tipo). */
     typeStock: 'Azione',
