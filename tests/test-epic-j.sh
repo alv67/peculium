@@ -163,6 +163,11 @@ TP_QUOTE=$(curl -fsS "$API/assets/$TP_ID/quote" -H "Authorization: Bearer $TOKEN
 check "$(jq -r '.has_data' <<<"$TP_QUOTE")" true "quote has data from the transaction"
 check "$(jq -r '.last_close | tonumber' <<<"$TP_QUOTE")" 100 "quote last close is the trade price"
 
+TP_ASSET=$(curl -fsS "$API/assets/$TP_ID" -H "Authorization: Bearer $TOKEN") || fail "read trade-price asset"
+check "$(jq -r '.last_close | tonumber' <<<"$TP_ASSET")" 100 "asset last close comes from the transaction"
+check "$(jq -r '.last_close_date | .[:10]' <<<"$TP_ASSET")" "$TODAY" "asset last close date is the trade date"
+TP_LIST=$(curl -fsS "$API/assets" -H "Authorization: Bearer $TOKEN") || fail "list assets"
+check "$(jq -r --arg id "$TP_ID" '.[] | select(.id == $id) | .last_close | tonumber' <<<"$TP_LIST")" 100 "assets list carries the last close"
 TP_PRICES=$(curl -fsS "$API/assets/$TP_ID/prices/manual" -H "Authorization: Bearer $TOKEN") || fail "list manual prices"
 check "$(jq -r 'length' <<<"$TP_PRICES")" 1 "one automatic row from the transaction"
 check "$(jq -r '.[0].source' <<<"$TP_PRICES")" transaction "automatic row marked as transaction"

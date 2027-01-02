@@ -214,7 +214,7 @@ func (r *priceRepo) FindLatestWithTrades(ctx context.Context, assetIDs []uuid.UU
 		return map[uuid.UUID]*model.Price{}, nil
 	}
 	rows, err := r.db.Query(ctx,
-		`SELECT DISTINCT ON (asset_id) asset_id, id, date, open, high, low, close, volume, source, created_at
+		`SELECT DISTINCT ON (asset_id) id, asset_id, date, open, high, low, close, volume, source, created_at
 		 FROM (
 			`+storedPricesSelect+` WHERE asset_id = ANY($1::uuid[])
 			UNION ALL
