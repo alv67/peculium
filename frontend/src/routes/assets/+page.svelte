@@ -4,7 +4,7 @@
   import { toast } from '#lib/stores/toast.svelte.js'
   import { t } from '#lib/i18n/index.svelte.js'
   import { assetApi, settingsApi, type Asset, type Currency } from '#lib/services/api.js'
-  import { formatCurrency, formatDate } from '#lib/format.js'
+  import { formatCurrency, formatDate, quoteDivisor } from '#lib/format.js'
   import { Plus, Trash2 } from 'lucide-svelte'
   import Badge from '#lib/components/ui/Badge.svelte'
   import Button from '#lib/components/ui/Button.svelte'
@@ -104,7 +104,13 @@
               <Td>{a.country || '-'}</Td>
               <Td align="right">
                 {#if a.last_close}
-                  <span class="font-semibold">{formatCurrency(a.last_close, a.currency)}</span>
+                  <span class="font-semibold">
+                    {#if quoteDivisor(a.quote_divisor) > 1}
+                      {Number(a.last_close).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {:else}
+                      {formatCurrency(a.last_close, a.currency)}
+                    {/if}
+                  </span>
                   {#if a.last_close_date}
                     <span class="block text-xs font-normal text-muted-foreground">
                       {formatDate(a.last_close_date)}

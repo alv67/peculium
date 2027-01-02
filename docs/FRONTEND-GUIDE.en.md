@@ -1316,9 +1316,11 @@ slice — sorted by contribution, exactly like the dashboard card's drill.
 Called endpoints: `assetApi.list()`, `settingsApi.listCurrencies()`.
 
 - Table of securities (ticker → detail link, name, type, currency, country,
-  last close value with its date beneath, delete — the trash button only
-  shows for assets not used in any transaction; used ones keep an empty
-  Actions cell since the API refuses their deletion).
+  last close value with its date beneath — assets quoted per 100 of nominal
+  (`quote_divisor` > 1) show the plain quote without a currency symbol, since
+  it is not a cash amount; the others use `formatCurrency` — delete: the trash
+  button only shows for assets not used in any transaction; used ones keep an
+  empty Actions cell since the API refuses their deletion).
 - **Add Asset** (`CreateAssetModal`): a **type-first** form. The modal opens
   with a grid of radio cards — one per entry of `ASSET_TYPES`, icon plus
   localized label — and nothing else: its description says the fields depend
