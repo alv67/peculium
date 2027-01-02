@@ -45,6 +45,13 @@
     assets = await assetApi.list()
   }
 
+  // Fixed-income instruments count for their issuer country (their own
+  // `country` field is unused); everything else uses the asset's country.
+  function assetCountry(a: Asset): string {
+    const fixedIncome = a.type === 'bond' || a.type === 'certificate' || a.type === 'cash'
+    return (fixedIncome ? a.issuer_country : a.country) || '-'
+  }
+
   function requestDeleteAsset(id: string, ticker: string): void {
     assetToDelete = { id, ticker }
     showDeleteDialog = true
@@ -101,7 +108,7 @@
               <Td class="text-muted-foreground">{a.name}</Td>
               <Td><Badge>{a.type}</Badge></Td>
               <Td>{a.currency}</Td>
-              <Td>{a.country || '-'}</Td>
+              <Td>{assetCountry(a)}</Td>
               <Td align="right">
                 {#if a.last_close}
                   <span class="font-semibold">

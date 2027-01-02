@@ -1389,6 +1389,9 @@ Endpoint chiamati: `assetApi.list()`, `settingsApi.listCurrencies()`.
   perché non è un importo; gli altri usano `formatCurrency` — elimina: il
   cestino compare solo per gli asset non usati in transazioni; per quelli in
   uso la cella Azioni resta vuota, poiché l'API rifiuta la loro eliminazione).
+  La colonna paese mostra il paese emittente per gli strumenti a reddito fisso
+  (obbligazione, certificato, liquidità) e il paese proprio dell'asset negli
+  altri casi.
 - **Add Asset** (`CreateAssetModal`): form **type-first**. La modale si apre
   con una griglia di radio-card — una per voce di `ASSET_TYPES`, icona +
   etichetta localizzata — e null'altro: la descrizione dice che i campi

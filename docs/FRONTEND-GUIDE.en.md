@@ -1320,7 +1320,9 @@ Called endpoints: `assetApi.list()`, `settingsApi.listCurrencies()`.
   (`quote_divisor` > 1) show the plain quote without a currency symbol, since
   it is not a cash amount; the others use `formatCurrency` — delete: the trash
   button only shows for assets not used in any transaction; used ones keep an
-  empty Actions cell since the API refuses their deletion).
+  empty Actions cell since the API refuses their deletion). The country column
+  shows the issuer country for fixed-income instruments (bond, certificate,
+  cash) and the asset's own country otherwise.
 - **Add Asset** (`CreateAssetModal`): a **type-first** form. The modal opens
   with a grid of radio cards — one per entry of `ASSET_TYPES`, icon plus
   localized label — and nothing else: its description says the fields depend
