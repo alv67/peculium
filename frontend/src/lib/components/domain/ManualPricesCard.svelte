@@ -235,7 +235,6 @@
                      number with the same locale format as formatCurrency. -->
                 <Td align="right">
                   {Number(p.close).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  <span class="ml-1 text-xs text-muted-foreground">{t('asset.manualPer100Unit')}</span>
                 </Td>
               {:else}
                 <Td align="right">{formatCurrency(p.close, currency)}</Td>

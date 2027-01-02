@@ -1048,7 +1048,6 @@ export const it = {
     manualQuoteField: 'Corso (per 100 di nominale)',
     manualQuoteHint: 'Corso secco per 100 di nominale: 100 = alla pari',
     manualColQuote: 'Corso',
-    manualPer100Unit: 'per 100 di nominale',
     /** Sottotitolo dei campi fixed income nel form dei metadati del tab Dati. */
     fixedIncome: 'Reddito fisso',
     /** Sezione "Parametri avanzati" del tab Dati: casa delle impostazioni

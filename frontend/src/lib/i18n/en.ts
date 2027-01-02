@@ -1132,7 +1132,6 @@ export const en = {
     manualQuoteField: 'Quote (per 100 of nominal)',
     manualQuoteHint: 'Clean price per 100 of nominal: 100 = at par',
     manualColQuote: 'Quote',
-    manualPer100Unit: 'per 100 of nominal',
     /** Subheading of the fixed-income fields in the Data tab's metadata form. */
     fixedIncome: 'Fixed income',
     /** Data tab "Advanced parameters" disclosure: the home of the special
