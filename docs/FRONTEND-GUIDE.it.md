@@ -1384,7 +1384,7 @@ ordinati per contributo, esattamente come il drill della card dashboard.
 Endpoint chiamati: `assetApi.list()`, `settingsApi.listCurrencies()`.
 
 - Tabella dei titoli (ticker → link al dettaglio, nome, tipo, valuta, paese,
-  valore dell'ultimo close con la data sotto — gli asset quotati per 100 di
+  borsa di quotazione — `—` se non impostata, modificabile dal tab Dati — valore dell'ultimo close con la data sotto — gli asset quotati per 100 di
   nominale (`quote_divisor` > 1) mostrano il corso senza simbolo di valuta,
   perché non è un importo; gli altri usano `formatCurrency` — elimina: il
   cestino compare solo per gli asset non usati in transazioni; per quelli in

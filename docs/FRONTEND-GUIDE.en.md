@@ -1316,7 +1316,7 @@ slice — sorted by contribution, exactly like the dashboard card's drill.
 Called endpoints: `assetApi.list()`, `settingsApi.listCurrencies()`.
 
 - Table of securities (ticker → detail link, name, type, currency, country,
-  last close value with its date beneath — assets quoted per 100 of nominal
+  exchange — `—` when not set, editable in the Data tab — last close value with its date beneath — assets quoted per 100 of nominal
   (`quote_divisor` > 1) show the plain quote without a currency symbol, since
   it is not a cash amount; the others use `formatCurrency` — delete: the trash
   button only shows for assets not used in any transaction; used ones keep an
